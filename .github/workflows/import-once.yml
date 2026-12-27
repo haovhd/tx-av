@@ -1,0 +1,33 @@
+name: Verify and import fixed release assets
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-once.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy nine verified files from fixed source version
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import hashlib,io,json,pathlib,urllib.request,zipfile
+          ref = 'd7dacaca6dc28515c6e467860993bde4a4a4867a'
+          hashes = {'data/movies.json': 'fba5d7c01913fa8539a4bf56713898c424ba6e54b8cbc40da144758ac166532c', 'dl/2048.apk': 'b4fdfde4d8b1b2a6b4fa912b973bd31cddacbf80426010fefdcfa1bd5f77b02e', 'dl/HaloTV-3.6-lite.apk': '218144e9049241c01a2df954dbab7fd6d30b608b2b5af7171038174d39cec68f', 'dl/HaloTV-3.6-standard.apk': '78ef3ecbdb0eb6a4247f4985494dc72c553885276fd0d6866e74fd75f5baf84c', 'dl/PHShorts.apk': '95969cdaac31c485f8de1449e0513e08dfa7b5443cfa762edca3c82479e7cd9c', 'dl/Shorts.apk': '3c8c94bed863f845bd1cd2856fa85199b958d7210ce4500842914aee7f115eed', 'dl/XDown.apk': '581046f2c28ffc10b929477b18b8358d2303af31cecd0864920ffe646bde1cec', 'dl/XFollow.apk': '6c4f7b0b88f3d22fb79392efadd920cd3f467133fabba16c59b711338fb789be', 'xdown/XDown.apk': '581046f2c28ffc10b929477b18b8358d2303af31cecd0864920ffe646bde1cec'}
+          with urllib.request.urlopen('https://codeload.github.com/haovhd/jasna-ltx-site/zip/'+ref,timeout=90) as r:
+              archive=zipfile.ZipFile(io.BytesIO(r.read()))
+          for name,expected in hashes.items():
+              data=archive.read('jasna-ltx-site-'+ref+'/'+name)
+              if hashlib.sha256(data).hexdigest()!=expected: raise ValueError(name)
+              target=pathlib.Path(name)
+              target.parent.mkdir(exist_ok=True)
+              with target.open('xb') as out: out.write(data)
+          print(len(json.loads(pathlib.Path('data/movies.json').read_bytes())['items']))
+          PY
+          git add -- data/movies.json dl/*.apk xdown/XDown.apk
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import verified database and original APK files'
+          git push origin HEAD:main
