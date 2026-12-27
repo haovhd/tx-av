@@ -1,0 +1,33 @@
+name: 每日同步 LTX 目录元数据
+on:
+  schedule:
+    - cron: '17 2 * * *' # 北京时间 10:17
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: ltx-sync
+  cancel-in-progress: false
+jobs:
+  catalogue:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: 校验快照并按编号追加目录
+        run: |
+          set -euo pipefail
+          python3 scripts/import_catalogue.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 scripts/check_catalog.py >> "$GITHUB_STEP_SUMMARY"
+      - name: 只提交有变化的主数据库
+        run: |
+          set -eu
+          git add -- data/movies.json
+          if git diff --cached --quiet; then echo '没有新编号'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: 追加已校验的 LTX 目录元数据'
+          git push origin HEAD:main

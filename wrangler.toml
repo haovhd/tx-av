@@ -1,0 +1,12 @@
+name = "tx-av"
+compatibility_date = "2026-11-20"
+pages_build_output_dir = "."
+
+[[kv_namespaces]]
+binding = "LTX_KV"
+id = "REPLACE_WITH_NEW_KV_ID"
+
+[[d1_databases]]
+binding = "AUTH_DB"
+database_name = "ltx-users"
+database_id = "REPLACE_WITH_NEW_D1_ID"

@@ -1,0 +1,11 @@
+{
+  "name": "tx-av",
+  "private": true,
+  "description": "Jasna-LTX static site + Pages Functions API",
+  "scripts": {
+    "deploy": "wrangler pages deploy . --project-name=tx-av --branch=main"
+  },
+  "devDependencies": {
+    "wrangler": "^4.165.0"
+  }
+}

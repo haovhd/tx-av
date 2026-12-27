@@ -1,0 +1,94 @@
+"""Import checked catalogue metadata and download links, without artwork."""
+import csv, datetime as dt, hashlib, io, json, os, re, sys
+from pathlib import Path
+from check_catalog import check
+from urllib.request import urlopen
+
+source='https://github.com/liqman/ltx-catalogue'
+path=Path('data/movies.json')
+def fetch(name, limit):
+    base = 'https://raw.githubusercontent.com/liqman/ltx-catalogue/main/'
+    with urlopen(base + name, timeout=45) as response:
+        content = response.read(limit + 1)
+    if len(content) > limit:
+        raise ValueError('Snapshot exceeds size limit')
+    return content
+
+
+if len(sys.argv) == 1:
+    readme = fetch('README.md', 250000).decode('utf-8')
+    digest = re.search(r'SHA-256[^`\n]*`([0-9a-f]{64})`', readme).group(1)
+    raw = fetch('data/ltx_catalogue.csv', 20000000)
+else:
+    raw = Path(sys.argv[1]).read_bytes()
+    digest = sys.argv[2]
+if hashlib.sha256(raw).hexdigest() != digest:
+    raise ValueError('Snapshot checksum mismatch')
+old=json.loads(path.read_bytes());new=dict(old,items=[item.copy() for item in old['items']])
+known={i['code'].strip().upper() for i in old['items']};seen=set();missing=0
+
+def link_key(value):
+    match = re.fullmatch(r'ed2k://\|file\|[^|]+\|[0-9]+\|([a-f0-9]{32})\|(?:h=[a-z2-7]{32}\|)?/', value, re.I)
+    if match:
+        return ('ed2k', match[1].lower())
+    match = re.fullmatch(r'magnet:\?xt=urn:btih:([a-f0-9]{40}|[a-z2-7]{32})(?:&[^|]*)?', value, re.I)
+    if match:
+        return ('magnet', match[1].lower())
+    return None
+
+
+def append_links(item, raw_links):
+    primary = item.get('link') or ''
+    links = list(item.get('links', []))
+    blocked = item.get('pending_links') or []
+    keys = {link_key(v) for v in [primary, *links, *blocked] if isinstance(v, str)}
+    added = 0
+    for val in raw_links.split(' | '):
+        val = val.strip()
+        if len(val) > 8192 or re.search(r'''[\x00-\x1f\x7f<>"'`]''', val):
+            continue
+        key = link_key(val)
+        if key and key not in keys:
+            keys.add(key)
+            links.append(val)
+            added += 1
+    if added:
+        if primary and primary not in links:
+            links.insert(0, primary)
+        item['links'] = links
+        if not primary:
+            item.update(link=links[0], linkType=links[0].split(':')[0].lower(),
+                        pending=False, linkPending=False)
+    return added
+
+
+by_code = {item['code'].strip().upper(): item for item in new['items']}
+added_links = 0
+def text(s):return ' '.join(s.replace('<','＜').replace('>','＞').split())
+for row in csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))):
+    code=row['code'].strip().upper()
+    if not re.fullmatch('[A-Z0-9-]{2,32}',code) or code in seen:raise ValueError('Invalid or duplicate code')
+    seen.add(code)
+    if code in known:
+        added_links += append_links(by_code[code], row['links'])
+        continue
+    title,zh=text(row['title']),text(row['title_zh'])
+    if not(title or zh):missing+=1;continue
+    score=float(row['score'] or 0);votes=int(row['votes'] or 0)
+    if not 0<=score<=5 or votes<0:raise ValueError('Invalid rating')
+    added_ms=int(dt.datetime.strptime(row['added_at'],'%Y-%m-%d').replace(tzinfo=dt.timezone.utc).timestamp()*1000) if row['added_at'] else 0
+    new['items'].append(dict(code=code,title=title or zh,title_zh=zh or title,actors=[text(x) for x in row['actors'].split('|') if text(x)],date=text(row['date']),maker=text(row['maker']),director=text(row['director']),added_at=added_ms,score=score,rawScore=score,votes=votes,genres=[],series='',url='',shot='',cover='',subtitle='',link='',links=[],linkType='',pending_links=[],pending=True,linkPending=True,waiting=False,missing=False,comments=0,likers=0,lists=0,people=0,size=0,_source=source))
+    added_links += append_links(new['items'][-1], row['links'])
+print('新增下载链接', added_links)
+print('snapshot',len(seen),'matched',len(known&seen),'skipped untitled',missing)
+check(old,new)
+if added_links or len(new['items'])>len(old['items']):
+    if len(known) >= 12000 and len(new['items'])-len(known)>1000:
+        raise ValueError('Unexpected growth: review snapshot first')
+    new['updated_at']=dt.datetime.now(dt.timezone.utc).isoformat()
+    new['catalogue_source']={'repository':source,'upstream':'https://ltxlib.dpdns.org/','sha256':digest}
+    tmp=path.with_suffix('.json.tmp')
+    with tmp.open('x',encoding='utf8') as f:json.dump(new,f,ensure_ascii=False,allow_nan=False,separators=(',',':'))
+    if tmp.stat().st_size > 24*1024*1024:
+        raise ValueError('Catalog exceeds Pages safety limit')
+    os.replace(tmp,path)
