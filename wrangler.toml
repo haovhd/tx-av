@@ -1,12 +1,13 @@
-name = "tx-av"
+﻿name = "jasna-ltx"
 compatibility_date = "2026-11-20"
 pages_build_output_dir = "."
 
 [[kv_namespaces]]
 binding = "LTX_KV"
-id = "REPLACE_WITH_NEW_KV_ID"
+id = "78d06baaccdd4a27a7ee4910337086f1"
+preview_id = "3f268458897b4565a971a6f0d69a3848"
 
 [[d1_databases]]
 binding = "AUTH_DB"
 database_name = "ltx-users"
-database_id = "REPLACE_WITH_NEW_D1_ID"
+database_id = "26e56fd3-7f45-415c-ba65-03ca792eee04"
