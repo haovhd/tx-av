@@ -1,6 +1,6 @@
 # tx-av
 
-源版本 haovhd/jasna-ltx-site @ d7dacaca6dc28515c6e467860993bde4a4a4867a。目录来源与许可见 data/CATALOGUE-NOTICE.txt。
+目录来源与许可见 data/CATALOGUE-NOTICE.txt。
 
 上传 GitHub 时使用仓库根目录，包含 .github/workflows。main 上每 30 分钟增量同步，每天北京时间 10:17 同步镜像。公开仓库中的 data/movies.json 不受网站登录控制。
 
