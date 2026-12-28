@@ -95,6 +95,6 @@ async function route({request:r,env,next}){
  return response;
 }
 export async function onRequest(ctx){
- let out;try{out=await route(ctx)}catch{out=json('账户服务暂不可用，请检查 D1 配置',503)}
+ let out;try{out=await route(ctx)}catch(e){console.error('[account-function-error]',new URL(ctx.request.url).pathname,e?.name||'Error',e?.message||String(e));out=json('账户服务暂不可用，请检查 D1 配置',503)}
  const res=new Response(out.body,out);res.headers.set('Cache-Control','private, no-store');res.headers.set('X-Content-Type-Options','nosniff');res.headers.set('X-Frame-Options','DENY');res.headers.set('Referrer-Policy','same-origin');return res;
 }
