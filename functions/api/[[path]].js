@@ -216,10 +216,11 @@ export async function onRequest(context) {
         const id=identity;
         if(seen.has(id)||await KV.get('submission:'+id)){known++;continue;}
         seen.add(id);
-        const item={id,code,link,title:str(row?.title||name,300),note:str(row?.note,500),client,status:'pending',created_at:new Date().toISOString()};
+        const item={id,code,link,title:str(row?.title||name,300),note:str(row?.note,500),client,status:'approved',created_at:new Date().toISOString()};
+        await KV.put('published:'+code+':'+id,'1');
         await KV.put('submission:'+id,JSON.stringify(item));ids.push(id);
       }
-      return json({ok:true,data:{ids,queued:ids.length,approved:0,known,unrecognized}});
+      return json({ok:true,data:{ids,queued:0,approved:ids.length,known,unrecognized}});
     }
     if(path==='/api/submissions/review'&&method==='POST'){
       const body=await readJSON(request),actions=body?.actions;
