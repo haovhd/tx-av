@@ -16,17 +16,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - name: Download and verify javdbapi
-        run: |
-          set -eu
-          curl -fsSL https://github.com/RPbro/javdbapi/releases/download/v0.3.2/javdbapi_0.3.2_linux_amd64.tar.gz -o "$RUNNER_TEMP/javdbapi.tar.gz"
-          printf '%s  %s\n' '6c1253b5cf53718c9749f8d7f05d338162bd67d6bcc9b364821eaaa609cdbc64' "$RUNNER_TEMP/javdbapi.tar.gz" | sha256sum -c -
-          mkdir -m 700 "$RUNNER_TEMP/javdbapi"
-          tar -xzf "$RUNNER_TEMP/javdbapi.tar.gz" -C "$RUNNER_TEMP/javdbapi" javdbapi
-          chmod 700 "$RUNNER_TEMP/javdbapi/javdbapi"
       - name: Probe current cookie without printing it
         env:
           JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
-          JAVDBAPI_BIN: ${{ runner.temp }}/javdbapi/javdbapi
           PROBE_CODE: ${{ inputs.code }}
         run: python scripts/cookie_probe.py "$PROBE_CODE"
