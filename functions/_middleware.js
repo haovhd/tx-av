@@ -12,6 +12,7 @@ const json=(error='',status=200,data={})=>Response.json({ok:!error,error,...data
 const cookie=(v='',age=0)=>`__Host-jasna=${v}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${age}`;
 function signed(v,age){const r=json();r.headers.set('Set-Cookie',cookie(v,age));return r}
 const day=86400000;
+const isPublicAsset=p=>p==='/'||p==='/favicon.ico'||/^\/(?:data|js|css|tv|xdown|dl|images?|assets)(?:\/|$)/i.test(p)||/\.(?:css|js|json|png|jpe?g|gif|svg|webp|ico|woff2?|ttf)$/i.test(p);
 async function route({request:r,env,next}){
  const db=env.AUTH_DB, u=new URL(r.url),p=u.pathname,now=Date.now();
  if(!db)return json('请先配置 AUTH_DB',503);
@@ -90,7 +91,7 @@ async function route({request:r,env,next}){
   return (await stmt.run()).meta.changes?json():json('不能操作该账号',404);
  }
  if(!me){
-  if(r.method==='GET'&&p==='/')return Response.redirect(u.origin+'/account',302);
+  if(isPublicAsset(p))return next();
   if(r.method==='GET'&&p==='/account')return next();
   return json('请登录',401);
  }
@@ -98,20 +99,8 @@ async function route({request:r,env,next}){
  if(!me.admin&&['/api/feedback','/api/submissions'].includes(p)&&!post)return json('需要管理员权限',403);
  const response=await next();
  if(response.headers.get('Content-Type')?.includes('text/html')&&p!=='/account'){
-  return new HTMLRewriter().on('head',{element(e){e.append(`<style>
-:root[data-theme="light"] .sort{background:#fff!important;border-color:#dce3ed!important;box-shadow:0 4px 16px #14233a18!important}
-:root[data-theme="light"] .sort .opt{background:#fff!important;color:#26354b!important}
-:root[data-theme="light"] .sort .opt:hover{background:#edf2f8!important;color:#182338!important}
-:root[data-theme="light"] .sort .opt.on{background:#f8e8ee!important;color:#9f2348!important}
-.jasna-bottom-actions{position:fixed;z-index:90;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:22px;background:var(--panel);box-shadow:0 8px 28px #0003}
-.jasna-bottom-actions button{width:40px;height:38px;padding:0;border-radius:50%;font-size:18px}
-.jasna-account-link{position:absolute;right:18px;top:50%;transform:translateY(-50%);z-index:120;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--panel);color:var(--text);border:1px solid var(--line-strong);text-decoration:none}
-.jasna-account-link svg{width:20px;height:20px}
-</style><script>addEventListener('DOMContentLoaded',()=>{const mount=()=>{document.querySelectorAll('#fav-sync,#fav-import').forEach(e=>e.remove());let tools=document.querySelector('.jasna-tools'),theme=document.querySelector('#jasna-theme'),pick=document.querySelector('#jasna-select');if(theme){theme.textContent=document.documentElement.dataset.theme==='light'?'☾':'☀';theme.title='切换明暗模式';theme.setAttribute('aria-label','切换明暗模式')}if(tools&&(theme||pick)){let bar=document.querySelector('.jasna-bottom-actions');if(!bar){bar=document.createElement('div');bar.className='jasna-bottom-actions';document.body.append(bar)}[pick,theme].forEach(e=>{if(e)bar.append(e)})}let h=document.querySelector('.header');if(h&&!h.querySelector('.jasna-account-link')){let a=document.createElement('a');a.className='jasna-account-link';a.href='/account';a.title='账户管理';a.setAttribute('aria-label','账户管理');a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg>';h.append(a)}};new MutationObserver(mount).observe(document.body,{subtree:true,childList:true});mount()})</script>`,{html:true})}}).transform(response);
+  return new HTMLRewriter().on('head',{element(e){e.append('<style>:root[data-theme="light"] .sort{background:#fff!important;border-color:#dce3ed!important;box-shadow:0 4px 16px #14233a18!important}:root[data-theme="light"] .sort .opt{background:#fff!important;color:#26354b!important}:root[data-theme="light"] .sort .opt:hover{background:#edf2f8!important;color:#182338!important}:root[data-theme="light"] .sort .opt.on{background:#f8e8ee!important;color:#9f2348!important}.jasna-bottom-actions{position:fixed;z-index:90;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:22px;background:var(--panel);box-shadow:0 8px 28px #0003}.jasna-bottom-actions button{width:40px;height:38px;padding:0;border-radius:50%;font-size:18px}.jasna-account-link{position:absolute;right:18px;top:50%;transform:translateY(-50%);z-index:120;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--panel);color:var(--text);border:1px solid var(--line-strong);text-decoration:none}.jasna-account-link svg{width:20px;height:20px}</style><script>addEventListener("DOMContentLoaded",()=>{const mount=()=>{document.querySelectorAll("#fav-sync,#fav-import").forEach(e=>e.remove());let tools=document.querySelector(".jasna-tools"),theme=document.querySelector("#jasna-theme"),pick=document.querySelector("#jasna-select");if(theme){theme.textContent=document.documentElement.dataset.theme==="light"?"☾":"☀";theme.title="切换明暗模式";theme.setAttribute("aria-label","切换明暗模式")}if(tools&&(theme||pick)){let bar=document.querySelector(".jasna-bottom-actions");if(!bar){bar=document.createElement("div");bar.className="jasna-bottom-actions";document.body.append(bar)}[pick,theme].forEach(e=>{if(e)bar.append(e)})}let h=document.querySelector(".header");if(h&&!h.querySelector(".jasna-account-link")){let a=document.createElement("a");a.className="jasna-account-link";a.href="/account";a.title="账户管理";a.setAttribute("aria-label","账户管理");a.innerHTML="<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"8\" r=\"4\"></circle><path d=\"M4.5 20a7.5 7.5 0 0 1 15 0\"></path></svg>";h.append(a)}};new MutationObserver(mount).observe(document.body,{subtree:true,childList:true});mount()})</script>',{html:true})}}).transform(response);
  }
  return response;
 }
-export async function onRequest(ctx){
- let out;try{out=await route(ctx)}catch(e){console.error('[account-function-error]',e?.name||'Error');out=json('账户服务暂不可用，请检查 D1 配置',503)}
- const res=new Response(out.body,out);res.headers.set('Cache-Control','private, no-store');res.headers.set('X-Content-Type-Options','nosniff');res.headers.set('X-Content-Type-Options','nosniff');res.headers.set('X-Frame-Options','DENY');res.headers.set('Referrer-Policy','same-origin');return res;
-}
+export async function onRequest(ctx){let out;try{out=await route(ctx)}catch(e){console.error('[account-function-error]',e?.name||'Error');out=json('账户服务暂不可用，请检查 D1 配置',503)}const res=new Response(out.body,out);res.headers.set('Cache-Control','private, no-store');res.headers.set('X-Content-Type-Options','nosniff');res.headers.set('X-Frame-Options','DENY');res.headers.set('X-Frame-Options','DENY');res.headers.set('Referrer-Policy','same-origin');return res;}
