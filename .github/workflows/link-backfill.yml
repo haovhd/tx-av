@@ -3,12 +3,12 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: 单次最多检查多少条缺链接影片（1-100）
+        description: 单次最多检查多少条缺链接影片（1-100，优先最近入库）
         required: true
         default: '100'
         type: string
       start:
-        description: 缺链接列表起始偏移
+        description: 最近入库缺链列表的起始偏移
         required: true
         default: '0'
         type: string
