@@ -80,7 +80,11 @@ async function route({request:r,env,next}){
   if(!stmt)return json('无效操作',400);
   return (await stmt.run()).meta.changes?json():json('不能操作该账号',404);
  }
- if(!me)return r.method==='GET'&&(p==='/'||r.headers.get('Sec-Fetch-Mode')==='navigate')?Response.redirect(u.origin+'/account',302):json('请登录',401);
+ if(!me){
+  if(r.method==='GET'&&p==='/')return Response.redirect(u.origin+'/account',302);
+  if(r.method==='GET'&&p==='/account')return next();
+  return json('请登录',401);
+ }
  if(!me.admin&&p.startsWith('/api/')&&!['/api/status','/api/comments','/api/comments/like','/api/feedback','/api/submissions','/api/img','/api/img.js'].includes(p))return json('需要管理员权限',403);
  if(!me.admin&&['/api/feedback','/api/submissions'].includes(p)&&!post)return json('需要管理员权限',403);
  const response=await next();
