@@ -8,6 +8,7 @@ Jasna-LTX 数据自动更新器
     python scripts/sync_javdb.py --max-add 20
 """
 import argparse
+from html.parser import HTMLParser
 import json
 import os
 import re
@@ -224,6 +225,68 @@ def parse_detail(html, url):
     }
 
 
+class LinkParser(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.current=None; self.rows=[]
+    def handle_starttag(self, tag, attrs):
+        if tag == "a": self.current=[dict(attrs).get("href", ""), []]
+    def handle_data(self, data):
+        if self.current is not None: self.current[1].append(data)
+    def handle_endtag(self, tag):
+        if tag == "a" and self.current is not None:
+            self.rows.append((self.current[0], " ".join("".join(self.current[1]).split())))
+            self.current=None
+
+def extract_ltx_links(page, code):
+    parser=LinkParser();parser.feed(page or ""); found=[]; blocked=0
+    escaped=re.escape(code.upper())
+    for href,label in parser.rows:
+        if not re.search(escaped,label,re.I) or not re.search(r"\bLTX\b",label,re.I): continue
+        if href.rstrip("/").lower() in ("/login", "login"):
+            blocked+=1;continue
+        if re.match(r"^magnet:\?xt=urn:btih:",href,re.I) or re.match(r"^ed2k://",href,re.I): found.append(href)
+    return list(dict.fromkeys(found)),blocked
+
+def detail_url_for_code(code):
+    """Resolve an exact catalogue code from public JavDB search results."""
+    from urllib.parse import quote
+    page,_=fetch('/search?q='+quote(code),timeout=30)
+    if not page:return '', 'search_blocked'
+    links=re.findall(r'href="/v/([A-Za-z0-9]{5,12})"',page)
+    for vid in dict.fromkeys(links):
+        detail,base=fetch('/v/'+vid,timeout=30)
+        if not detail:continue
+        parsed=parse_detail(detail,(base or BASES[0])+'/v/'+vid)
+        if parsed and parsed['code'].strip().upper()==code.strip().upper():
+            return parsed['url'], ''
+    return '', 'exact_code_not_found'
+
+def backfill_existing_links(data, limit=20, dry_run=False):
+    items=data.get("items") or []; missing=[x for x in items if x.get("code") and not (x.get("link") or x.get("links")) and x.get("url")]
+    targets=missing[:max(0,limit)]; added=0; blocked=0; fetched=0
+    log("缺链接存量:",len(missing),"本轮核查:",len(targets))
+    for item in targets:
+        code=item["code"].upper(); page,base=fetch("/v/"+item["url"].rstrip("/").split("/")[-1],timeout=30)
+        if not page:
+            log("   回填受阻 %-12s JavDB 页面不可访问",code);continue
+        fetched+=1; links,gated=extract_ltx_links(page,code);blocked+=gated
+        if not links:
+            log("   %s %s" % (code,"LTX条目要求登录" if gated else "未找到公开LTX磁链或ED2K"))
+            time.sleep(.5);continue
+        log("   %s 候选链接:%d" % (code,len(links)))
+        if dry_run:
+            log("      候选链接已验证为精确番号的 LTX 条目；未写入数据库")
+            continue
+        existing=list(item.get("links") or []); primary=item.get("link") or ""; merged=list(existing)
+        if primary and primary not in merged: merged.insert(0,primary)
+        for link in links:
+            if link not in merged: merged.append(link);added+=1
+        item["links"]=merged
+        if not primary: item.update(link=merged[0],linkType=merged[0].split(":",1)[0].lower(),pending=False,linkPending=False)
+        time.sleep(.5)
+    log("回填结果: pages=%d gated=%d added=%d dry_run=%s" % (fetched,blocked,added,dry_run))
+    return added
+
 def candidate_ids():
     """首页最新上架 + 分类页"""
     ids = []
@@ -244,6 +307,9 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--max-add", type=int, default=20)
     ap.add_argument("--backfill", type=int, default=15)
+    ap.add_argument("--backfill-links", action="store_true", help="核查并补齐存量作品的公开 LTX 链接；登录门控条目保持不变")
+    ap.add_argument("--link-backfill-limit", type=int, default=20)
+    ap.add_argument("--codes", default="", help="只核查这些精确番号，逗号分隔；例如 MIDE-345,MIXS-006")
     args = ap.parse_args()
 
     if not os.path.exists(DATA):
@@ -254,6 +320,31 @@ def main():
     items = data.get("items") or []
     known = {(it.get("code") or "").upper() for it in items}
     log("现有作品:", len(items))
+
+    if args.backfill_links:
+        requested=[x.strip().upper() for x in args.codes.split(',') if x.strip()]
+        if len(requested)>50 or any(len(x)>32 or not re.fullmatch(r'[A-Z0-9-]{2,32}',x) for x in requested):
+            log("SYNC_STATUS=blocked reason=invalid_code_input");return 2
+        if requested:
+            by_code={str(x.get('code','')).strip().upper():x for x in items}
+            selected=[]
+            for code in dict.fromkeys(requested):
+                item=by_code.get(code)
+                if not item:log("   %s 不在本地库" % code);continue
+                if item.get('link') or item.get('links'):log("   %s 已有链接，跳过" % code);continue
+                if not item.get('url'):
+                    item['url'],reason=detail_url_for_code(code)
+                    if not item['url']:log("   %s JavDB精确搜索不可用: %s" % (code,reason));continue
+                selected.append(item)
+            original=items[:];data['items']=selected
+            added_links=backfill_existing_links(data,len(selected),args.dry_run)
+            data['items']=original
+        else:
+            added_links=backfill_existing_links(data,args.link_backfill_limit,args.dry_run)
+        if added_links and not args.dry_run:
+            data["updated_at"]=time.strftime("%Y-%m-%dT%H:%M:%S.000Z",time.gmtime())
+            with open(DATA,"w",encoding="utf-8") as out: json.dump(data,out,ensure_ascii=False,separators=(",",":"))
+        return 0
 
     ids = candidate_ids()
     # 兜底 1：列表页拿不到，多半是瞬时 403/429 或 WAF 抽风，等一会儿再试两次
