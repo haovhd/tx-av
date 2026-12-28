@@ -9,6 +9,8 @@ export function page(me,ready){
 <header><b>Jasna-LTX</b><button id="theme">切换明暗</button>${me?'<a href="/">返回影视库</a><button id="logout">退出登录</button>':''}</header><p role="status" id="msg"></p>
 ${role==='setup'?form('setup','初始化管理员','<label>初始化密钥<input required type="password" name="key" autocomplete="off"></label>'+name+pass):''}
 ${role==='login'?form('login','登录',name+pass.replace('new-password','current-password')+'<label><input type="checkbox" name="remember" checked> 保持登录 30 天</label>'):''}
+${!me&&new URLSearchParams(location.search).has('expired')?'<p>登录状态已失效，请重新登录后再加载作品。</p>':''}
+${!me&&new URLSearchParams(location.search).has('expired')?'<p>登录状态已失效，请重新登录后再加载作品。</p>':''}
 ${me?`<p>当前账户：${me.name} · ${me.admin?'管理员':'普通用户'}</p>`:''}
 ${role==='admin'?form('create','创建用户',name+pass+date)+'<section><h2>用户管理</h2><div id="users"></div></section><dialog>'+form('reset','重置密码',pass)+'<button id="cancel">取消</button></dialog>':''}
 ${me?form('password','修改我的密码','<label>当前密码<input type="password" required name="old" autocomplete="current-password"></label>'+pass):''}
