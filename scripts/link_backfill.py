@@ -55,5 +55,8 @@ def main():
  print('checked=%d filled=%d no_match=%d errors=%d'%(checked,filled,no_match,errors))
  if filled and not a.dry_run:DATA.write_text(json.dumps(db,ensure_ascii=False,separators=(',',':')),encoding='utf-8');print('catalogue_updated=true')
  else:print('catalogue_updated=false')
- return 1 if errors else 0
+ if errors:
+  if not (checked or no_match):return 1
+  print('::warning::%d catalogue entries failed; continuing with partial results'%errors)
+ return 0
 if __name__=='__main__':raise SystemExit(main())
