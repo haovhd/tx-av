@@ -7,29 +7,23 @@ CODE_RE=re.compile(r'^[A-Z0-9]{2,10}-?[A-Z0-9]{2,8}$')
 def has_link(row):
  vals=[]
  for k in ('link','links'):
-  v=row.get(k)
-  vals.extend(v if isinstance(v,list) else [v])
+  v=row.get(k);vals.extend(v if isinstance(v,list) else [v])
  return any(isinstance(v,str) and v.strip() for v in vals)
 def set_links(row,links):
  links=list(dict.fromkeys(x.strip() for x in links if isinstance(x,str) and x.strip()))
  if not links:return False
- row['link']=links[0];row['links']=links;row['linkType']='ed2k' if links[0].startswith('ed2k://') else ('magnet' if links[0].startswith('magnet:?') else 'http')
- row['linkPending']=False;row['pending_links']=[]
- return True
+ row['link']=links[0];row['links']=links;row['linkType']='ed2k' if links[0].startswith('ed2k://') else ('magnet' if links[0].startswith('magnet:?') else 'http');row['linkPending']=False;row['pending_links']=[];return True
 def main():
- ap=argparse.ArgumentParser();ap.add_argument('--limit',type=int,default=5);ap.add_argument('--start',type=int,default=0);ap.add_argument('--codes',default='');ap.add_argument('--dry-run',action='store_true');a=ap.parse_args()
- if not 1<=a.limit<=25 or a.start<0:print('invalid bounded inputs');return 2
+ ap=argparse.ArgumentParser();ap.add_argument('--limit',type=int,default=100);ap.add_argument('--start',type=int,default=0);ap.add_argument('--codes',default='');ap.add_argument('--dry-run',action='store_true');a=ap.parse_args()
+ if not 1<=a.limit<=100 or a.start<0:print('invalid bounded inputs');return 2
  try:db=json.loads(DATA.read_text(encoding='utf-8-sig'))
  except Exception as e:print('catalog unreadable: '+type(e).__name__);return 2
  rows=db.get('items') if isinstance(db,dict) else None
  if not isinstance(rows,list):print('catalog items invalid');return 2
- codes=list(dict.fromkeys(x.strip().upper() for x in a.codes.split(',') if x.strip()))
- missing=[x for x in rows if isinstance(x,dict) and not has_link(x)]
- targets=[x for c in codes for x in rows if isinstance(x,dict) and str(x.get('code','')).strip().upper()==c] if codes else missing[a.start:a.start+a.limit]
+ codes=list(dict.fromkeys(x.strip().upper() for x in a.codes.split(',') if x.strip()));missing=[x for x in rows if isinstance(x,dict) and not has_link(x)];targets=[x for c in codes for x in rows if isinstance(x,dict) and str(x.get('code','')).strip().upper()==c] if codes else missing[a.start:a.start+a.limit]
  print('items=%d missing=%d requested=%d batch=%d dry_run=%s'%(len(rows),len(missing),len(codes),len(targets),a.dry_run))
  if not os.environ.get('JAVDB_COOKIE'):print('JAVDB_COOKIE secret unavailable');return 2
- sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
- from cookie_probe import probe_code
+ sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent));from cookie_probe import probe_code
  checked=filled=no_match=errors=0
  for row in targets:
   code=str(row.get('code','')).strip().upper()
@@ -40,13 +34,10 @@ def main():
   if r.get('status')!='ok':errors+=1;print('probe_error code=%s category=%s'%(code,r.get('category','unknown')));continue
   checked+=1
   if has_link(row):continue
-  if set_links(row,r.get('links',[])):
-   filled+=1;print('filled code=%s ltx_links=%d'%(code,len(r['links'])))
+  if set_links(row,r.get('links',[])):filled+=1;print('filled code=%s ltx_links=%d'%(code,len(r['links'])))
   time.sleep(0.5)
  print('checked=%d filled=%d no_match=%d errors=%d'%(checked,filled,no_match,errors))
- if filled and not a.dry_run:
-  DATA.write_text(json.dumps(db,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
-  print('catalogue_updated=true')
+ if filled and not a.dry_run:DATA.write_text(json.dumps(db,ensure_ascii=False,separators=(',',':')),encoding='utf-8');print('catalogue_updated=true')
  else:print('catalogue_updated=false')
  return 1 if errors else 0
 if __name__=='__main__':raise SystemExit(main())
