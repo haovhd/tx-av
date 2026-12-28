@@ -95,10 +95,11 @@ async function route({request:r,env,next}){
   return new HTMLRewriter().on('head',{element(e){e.append('<style>html body #xd-upd{display:none!important}</style>',{html:true})}}).transform(response);
  };
  if(!me){
-  if(isPublicAsset(p))return restrictUpdate(await next());
+  if(!p.startsWith('/api/')&&isPublicAsset(p))return restrictUpdate(await next());
   if(r.method==='GET'&&p==='/account')return next();
   return json('请登录',401);
  }
+ if(p==='/api/library-links'&&r.method==='GET')return next();
  if(!me.admin&&p.startsWith('/api/')&&!['/api/status','/api/comments','/api/comments/like','/api/feedback','/api/submissions','/api/img','/api/img.js'].includes(p))return json('需要管理员权限',403);
  if(!me.admin&&['/api/feedback','/api/submissions'].includes(p)&&!post)return json('需要管理员权限',403);
  const response=restrictUpdate(await next());

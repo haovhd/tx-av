@@ -172,39 +172,69 @@ export async function onRequest(context) {
       return json({ ok: true, data: { deleted: true, id: item.id } });
     }
 
-    if (path === '/api/submissions' && method === 'GET') {
-      const items = await listItems(KV, 'submission:');
-      items.sort((a, b) => Number(a.id) - Number(b.id));
-      return json({ ok: true, data: { items } });
-    }
-
-    if (path === '/api/submissions' && method === 'POST') {
-      const b = await readJSON(request);
-      let list = [];
-      if (Array.isArray(b)) list = b;
-      else if (Array.isArray(b.items)) list = b.items;
-      else if (Array.isArray(b.list)) list = b.list;
-      else list = [b];
-      const client = str(b.client, 128) || 'anon';
-      const ids = [];
-      for (const raw of list.slice(0, 20)) {
-        const code = str(raw && (raw.code || raw.value), 64).toUpperCase();
-        if (!code) continue;
-        const id = Date.now() + ids.length;
-        const item = {
-          id, code,
-          title: str(raw && raw.title, 300),
-          link: str(raw && raw.link, 1000),
-          note: str(raw && raw.note, 500),
-          client,
-          status: 'pending',
-          created_at: new Date().toISOString(),
-        };
-        await KV.put('submission:' + id, JSON.stringify(item));
-        ids.push(id);
+    if (path === '/api/library-links' && method === 'GET') {
+      const items=[];
+      for(const key of await listKeys(KV,'published:')){
+        const v=key.slice(10).split(':');
+        if(v.length===2){const m=await KV.get('submission:'+v[1],'json');if(m?.status==='approved')items.push({code:m.code,link:m.link,created_at:m.created_at});}
       }
-      if (!ids.length) return err('missing code');
-      return json({ ok: true, data: { ids } });
+      return json({ok:true,data:{items}});
+    }
+    if (path === '/api/submissions' && method === 'GET') {
+      const blocked=(await listKeys(KV,'block:')).map(k=>({voter:k.slice(6),ignored:0}));
+      const items=[];
+      for(const row of await listItems(KV,'submission:')){
+        if(row.status!=='pending')continue;
+        const voter=row.client||'anon',block=blocked.find(x=>x.voter===voter);
+        if(block){block.ignored++;continue;}
+        items.push({...row,key:String(row.id),voter});
+      }
+      return json({ok:true,data:{items,blocked}});
+    }
+    if (path === '/api/submissions' && method === 'POST') {
+      const b=await readJSON(request);
+      if(!b)return err('invalid body');
+      const rows=Array.isArray(b)?b:b.links??b.items??b.list??[b];
+      if(!Array.isArray(rows)||!rows.length||rows.length>200)return err('invalid count');
+      const client=str(b.client,128)||'anon';
+      if(await KV.get('block:'+client))return err('blocked',403);
+      const ids=[],unrecognized=[],seen=new Set();let known=0;
+      for(const row of rows){
+        const link=typeof row==='string'?row.trim():String(row?.link??'').trim();
+        let name='',identity='';
+        if(link.length<=4096&&!/[\x00-\x1f<>"`]/.test(link)){
+          const file=/^ed2k:\/\/\|file\|([^|]+)\|([1-9]\d*)\|([a-f0-9]{32})\|\/$/i.exec(link);
+          if(file){try{name=decodeURIComponent(file[1]);identity='ed2k-'+file[3].toLowerCase()}catch{}}
+          else if(/^magnet:\?/i.test(link)){
+            const q=new URLSearchParams(link.slice(8)),xt=q.get('xt')||'';
+            if(/^urn:btih:(?:[0-9a-f]{40}|[a-z2-7]{32})$/i.test(xt)){name=q.get('dn')||'';identity='bt-'+xt.slice(9).toLowerCase()}
+          }
+        }
+        const match=/(?:^|[^a-z0-9])([a-z]{2,10})[-_ ]?(\d{2,7})(?![a-z0-9])/i.exec(name);
+        const code=String(row?.code||row?.value||(match?match[1]+'-'+match[2]:'')).trim().toUpperCase();
+        if(!identity||! /^[A-Z0-9]{2,10}(?:-[A-Z0-9]{1,10}){1,3}$/.test(code)){unrecognized.push(link.slice(0,4096));continue;}
+        const id=identity;
+        if(seen.has(id)||await KV.get('submission:'+id)){known++;continue;}
+        seen.add(id);
+        const item={id,code,link,title:str(row?.title||name,300),note:str(row?.note,500),client,status:'pending',created_at:new Date().toISOString()};
+        await KV.put('submission:'+id,JSON.stringify(item));ids.push(id);
+      }
+      return json({ok:true,data:{ids,queued:ids.length,approved:0,known,unrecognized}});
+    }
+    if(path==='/api/submissions/review'&&method==='POST'){
+      const body=await readJSON(request),actions=body?.actions;
+      if(!Array.isArray(actions)||!actions.length||actions.length>200||actions.some(x=>!x||!['approve','reject'].includes(x.action)||! /^(?:\d{1,20}|ed2k-[a-f0-9]{32}|bt-[a-z0-9]{32,40})$/.test(String(x.key))))return err('invalid review');
+      const reviewed=[];
+      for(const {key,action} of actions){
+        const k='submission:'+key,item=await KV.get(k,'json');
+        if(!item||item.status!=='pending')continue;
+        if(action==='approve'){
+          if(!/^(?:ed2k:\/\/\|file\||magnet:\?)/i.test(item.link)||! /^[A-Z0-9-]{3,42}$/.test(item.code))return err('invalid link');
+          await KV.put('published:'+item.code+':'+key,'1');
+        }
+        item.status=action==='approve'?'approved':'rejected';await KV.put(k,JSON.stringify(item));reviewed.push(key);
+      }
+      return json({ok:true,data:{reviewed}});
     }
 
     if (path === '/api/submissions/block' && method === 'POST') {
@@ -292,6 +322,6 @@ export async function onRequest(context) {
 
     return err('not found', 404);
   } catch (e) {
-    return err('server error: ' + (e && e.message ? e.message : 'unknown'), 500);
+    return err('server error', 500);
   }
 }
