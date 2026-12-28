@@ -7,8 +7,10 @@ def main():
  if not 1<=a.limit<=25 or a.start<0 or a.page_cap<1:print('invalid bounded inputs',file=sys.stderr);return 2
  try:d=json.loads(DATA.read_text())
  except Exception as e:print('catalog unreadable:',type(e).__name__);return 2
- rows=d.get('items',[]);missing=[x for x in rows if not(x.get('link') or x.get('links'))];requested=[c.strip().upper() for c in a.codes.split(',') if c.strip()];source=rows if a.verify_only and requested else missing;target=[x for c in requested for x in source if x.get('code','').strip().upper()==c] if requested else source[a.start:a.start+a.limit]
- print('items=%d missing=%d requested_codes=%d start=%d batch=%d eligible_with_detail_id=%d'%(len(rows),len(missing),len(requested),a.start,len(target),sum(bool(x.get('url')) for x in target)))
+ rows=d.get('items',[]);missing=[x for x in rows if not(x.get('link') or x.get('links'))];requested=[c.strip().upper() for c in a.codes.split(',') if c.strip()];source=rows if a.verify_only and requested else missing;target=[x for c in dict.fromkeys(requested) for x in source if x.get('code','').strip().upper()==c] if requested else source[a.start:a.start+a.limit]
+ missing_codes=[c for c in dict.fromkeys(requested) if not any(x.get('code','').strip().upper()==c for x in target)]
+ if missing_codes: print('requested_codes_not_found_in_catalog='+','.join(missing_codes))
+ print('items=%d missing=%d requested_codes=%d start=%d batch=%d eligible_with_detail_id=%d forced_search=%s'%(len(rows),len(missing),len(requested),a.start,len(target),sum(bool(x.get('url')) for x in target),bool(a.verify_only and requested)))
  go=os.environ.get('JAVDBAPI_BIN') or shutil.which('javdbapi') if False else None
  import shutil;go=os.environ.get('JAVDBAPI_BIN') or shutil.which('javdbapi')
  if not go:print('javdbapi CLI unavailable; install failed or binary absent');return 2
