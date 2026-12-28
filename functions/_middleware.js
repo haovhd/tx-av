@@ -15,6 +15,7 @@ const day=86400000;
 async function route({request:r,env,next}){
  const db=env.AUTH_DB, u=new URL(r.url),p=u.pathname,now=Date.now();
  if(!db)return json('请先配置 AUTH_DB',503);
+ if(r.method==='HEAD'&&p.startsWith('/data/'))return json('请登录',401);
  const sql=(q,...args)=>args.length?db.prepare(q).bind(...args):db.prepare(q);
  const post=r.method==='POST';
  if(!['GET','HEAD'].includes(r.method)&&r.headers.get('Origin')!==u.origin)return json('来源不正确',403);
