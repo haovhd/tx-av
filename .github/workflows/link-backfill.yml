@@ -2,11 +2,31 @@ name: JavDB 缺链接只读试跑
 on:
   workflow_dispatch:
     inputs:
+      codes:
+        description: 可选，只读指定番号复查，例如 MIDE-345,MIXS-006,MIDE-395
+        required: false
+        default: ''
+        type: string
+      verify_only:
+        description: 强制复查指定编号（只读）
+        required: true
+        default: true
+        type: boolean
       start:
         description: 从缺链队列第几条开始（0起）
         required: true
         default: '0'
         type: string
+      codes:
+        description: 可选：逗号分隔的指定番号；填入时仅核对这些编号
+        required: false
+        default: ''
+        type: string
+      verify_only:
+        description: 即使片库已有记录也重新按番号搜索，完全只读
+        required: true
+        default: true
+        type: boolean
       limit:
         description: 本批检查数量（1-25）
         required: true
@@ -38,4 +58,11 @@ jobs:
           JAVDBAPI_BIN: ${{ runner.temp }}/javdbapi/javdbapi
           BATCH_START: ${{ inputs.start }}
           BATCH_LIMIT: ${{ inputs.limit }}
-        run: python scripts/link_backfill.py --start "$BATCH_START" --limit "$BATCH_LIMIT"
+          BATCH_CODES: ${{ inputs.codes }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
+        run: |
+          set -eu
+          args=(--start "$BATCH_START" --limit "$BATCH_LIMIT")
+          if [ "$VERIFY_ONLY" = "true" ]; then args+=(--verify-only); fi
+          if [ -n "$BATCH_CODES" ]; then args+=(--codes "$BATCH_CODES"); fi
+          python scripts/link_backfill.py "${args[@]}"
