@@ -3,22 +3,22 @@ on:
   workflow_dispatch:
     inputs:
       codes:
-        description: 可选，只读强制复查指定番号，例如 MIDE-345,MIXS-006,MIDE-395
+        description: 可选，只读指定番号，例如 MIDE-345,MIXS-006,MIDE-395
         required: false
         default: ''
         type: string
       verify_only:
-        description: 强制对指定番号运行独立搜索（只读）
+        description: 对指定番号强制复查，且只读
         required: true
         default: true
         type: boolean
       start:
-        description: 未指定番号时从缺链队列第几条开始（0起）
+        description: 未填写番号时从缺链队列第几条开始（0起）
         required: true
         default: '0'
         type: string
       limit:
-        description: 本批检查数量（1-25）
+        description: 本批最多检查数量（1-25）
         required: true
         default: '5'
         type: string
@@ -44,13 +44,14 @@ jobs:
           chmod 700 "$RUNNER_TEMP/javdb-cli/javdb"
       - name: 只读检查缺链作品
         env:
+          JAVDB_BIN: ${{ runner.temp }}/javdb-cli/javdb
           JAVDB_USERNAME: ${{ secrets.JAVDB_USERNAME }}
           JAVDB_PASSWORD: ${{ secrets.JAVDB_PASSWORD }}
-          JAVDB_BIN: ${{ runner.temp }}/javdb-cli/javdb
-          BATCH_START: ${{ inputs.start }}
-          BATCH_LIMIT: ${{ inputs.limit }}
+          RUNNER_TEMP: ${{ runner.temp }}
           BATCH_CODES: ${{ inputs.codes }}
           VERIFY_ONLY: ${{ inputs.verify_only }}
+          BATCH_START: ${{ inputs.start }}
+          BATCH_LIMIT: ${{ inputs.limit }}
         run: |
           set -eu
           args=(--start "$BATCH_START" --limit "$BATCH_LIMIT")
