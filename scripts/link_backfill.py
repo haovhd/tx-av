@@ -44,13 +44,10 @@ def main():
    try:obj=json.loads(r.stdout.strip().splitlines()[-1]);detail=obj.get('detail',{});magnets=detail.get('magnets',[])
    except Exception:err+=1;continue
    exact=detail.get('summary',{}).get('code','').strip().upper()==x.get('code','').strip().upper()
-   tags=detail.get('tags',[])
-   ltx_tag=any('ltx' in str(t.get('name','')).casefold() or 'c7=390' in str(t.get('path','')).casefold() for t in tags)
    if exact:exact_count+=1
-   if exact and ltx_tag:ltx_count+=1
-   if exact and ltx_tag and magnets:
+   if exact and magnets:
     magnet_count+=1;found+=len(magnets)
    else:public+=1
-  print('checked=%d exact_code=%d ltx_tag=%d ltx_tag_with_magnets=%d magnet_candidates=%d no_candidate=%d blocked_or_auth=%d errors=%d categories=%s'%(len(target),exact_count,ltx_count,magnet_count,found,public,blocked,err,','.join('%s:%d'%(k,reasons[k]) for k in sorted(reasons)) or 'none'))
+  print('checked=%d exact_code=%d exact_code_with_magnets=%d magnet_candidates=%d no_candidate=%d blocked_or_auth=%d errors=%d categories=%s'%(len(target),exact_count,magnet_count,found,public,blocked,err,','.join('%s:%d'%(k,reasons[k]) for k in sorted(reasons)) or 'none'))
   return 0
 if __name__=='__main__':raise SystemExit(main())
