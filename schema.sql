@@ -3,3 +3,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_owner ON members(admin) WHERE admin=1;
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,rev INTEGER NOT NULL,until_ms INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS by_user ON sessions(user_id);
 CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY,n INTEGER NOT NULL,until_ms INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS favorites(user_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN ('movie','actor')),item_key TEXT NOT NULL,display_name TEXT NOT NULL,added_at INTEGER NOT NULL,PRIMARY KEY(user_id,kind,item_key));
+CREATE INDEX IF NOT EXISTS favorites_by_user ON favorites(user_id,kind);
