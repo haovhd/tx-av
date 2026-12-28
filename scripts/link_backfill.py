@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded JavDB LTX link backfill; updates only exact matching catalogue entries."""
+"""Bounded JavDB LTX link backfill; prioritizes newest missing-link catalogue entries."""
 import argparse, json, os, pathlib, random, re, sys, time
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 DATA=pathlib.Path(os.environ.get('JAVDB_CATALOG_PATH',ROOT/'data/movies.json'))
@@ -10,6 +10,15 @@ def has_link(row):
  for k in ('link','links'):
   v=row.get(k);vals.extend(v if isinstance(v,list) else [v])
  return any(isinstance(v,str) and v.strip() for v in vals)
+def added_key(row,index):
+ v=row.get('added_at',row.get('added',''))
+ try:
+  if isinstance(v,(int,float)):return (float(v),index)
+  if isinstance(v,str):
+   from datetime import datetime
+   return (datetime.fromisoformat(v.replace('Z','+00:00')).timestamp()*1000,index)
+ except Exception:pass
+ return (0,index)
 def set_links(row,links):
  links=list(dict.fromkeys(x.strip() for x in links if isinstance(x,str) and x.strip()))
  if not links:return False
@@ -21,8 +30,13 @@ def main():
  except Exception as e:print('catalog unreadable: '+type(e).__name__);return 2
  rows=db.get('items') if isinstance(db,dict) else None
  if not isinstance(rows,list):print('catalog items invalid');return 2
- codes=list(dict.fromkeys(x.strip().upper() for x in a.codes.split(',') if x.strip()));missing=[x for x in rows if isinstance(x,dict) and not has_link(x)];targets=[x for c in codes for x in rows if isinstance(x,dict) and str(x.get('code','')).strip().upper()==c] if codes else missing[a.start:a.start+a.limit]
- print('items=%d missing=%d requested=%d batch=%d delay=%.1f-%.1fs dry_run=%s'%(len(rows),len(missing),len(codes),len(targets),MIN_DELAY,MAX_DELAY,a.dry_run))
+ codes=list(dict.fromkeys(x.strip().upper() for x in a.codes.split(',') if x.strip()))
+ if codes:targets=[x for c in codes for x in rows if isinstance(x,dict) and str(x.get('code','')).strip().upper()==c]
+ else:
+  missing=[(i,x) for i,x in enumerate(rows) if isinstance(x,dict) and not has_link(x)]
+  missing.sort(key=lambda pair:added_key(pair[1],pair[0]),reverse=True)
+  targets=[x for _,x in missing[a.start:a.start+a.limit]]
+ print('items=%d selected=%d requested=%d batch=%d order=newest_missing_first delay=%.1f-%.1fs dry_run=%s'%(len(rows),len(targets),len(codes),len(targets),MIN_DELAY,MAX_DELAY,a.dry_run))
  if not os.environ.get('JAVDB_COOKIE'):print('JAVDB_COOKIE secret unavailable');return 2
  sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent));from cookie_probe import probe_code
  checked=filled=no_match=errors=0
