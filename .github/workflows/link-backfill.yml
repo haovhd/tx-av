@@ -34,18 +34,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: 下载并校验固定版本 javdbapi
+      - name: 下载并校验 javdb-cli v0.9.1
         run: |
           set -eu
-          mkdir -p "$RUNNER_TEMP/javdbapi"
-          curl -fsSL https://github.com/RPbro/javdbapi/releases/download/v0.3.2/javdbapi_0.3.2_linux_amd64.tar.gz -o "$RUNNER_TEMP/javdbapi.tar.gz"
-          printf '%s  %s\n' '6c1253b5cf53718c9749f8d7f05d338162bd67d6bcc9b364821eaaa609cdbc64' "$RUNNER_TEMP/javdbapi.tar.gz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/javdbapi.tar.gz" -C "$RUNNER_TEMP/javdbapi" javdbapi
-          chmod 700 "$RUNNER_TEMP/javdbapi/javdbapi"
+          mkdir -p "$RUNNER_TEMP/javdb-cli"
+          curl -fsSL https://github.com/FlanChanXwO/javdb-cli/releases/download/v0.9.1/javdb-cli_0.9.1_linux_amd64.tar.gz -o "$RUNNER_TEMP/javdb-cli.tar.gz"
+          printf '%s  %s\n' 'bcc125496ad3aeb0ca6259667c310b9fb69f057c861f2bbbe67725c704825724' "$RUNNER_TEMP/javdb-cli.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/javdb-cli.tar.gz" -C "$RUNNER_TEMP/javdb-cli" javdb
+          chmod 700 "$RUNNER_TEMP/javdb-cli/javdb"
       - name: 只读检查缺链作品
         env:
-          JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
-          JAVDBAPI_BIN: ${{ runner.temp }}/javdbapi/javdbapi
+          JAVDB_USERNAME: ${{ secrets.JAVDB_USERNAME }}
+          JAVDB_PASSWORD: ${{ secrets.JAVDB_PASSWORD }}
+          JAVDB_BIN: ${{ runner.temp }}/javdb-cli/javdb
           BATCH_START: ${{ inputs.start }}
           BATCH_LIMIT: ${{ inputs.limit }}
           BATCH_CODES: ${{ inputs.codes }}
