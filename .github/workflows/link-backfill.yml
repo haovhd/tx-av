@@ -1,0 +1,36 @@
+name: 手动核查指定作品的 JavDB LTX 下载链接
+on:
+  workflow_dispatch:
+    inputs:
+      codes:
+        description: 最多50个逗号分隔番号，例如 MIDE-345,MIXS-006,MIDE-395
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: ltx-link-backfill
+  cancel-in-progress: false
+jobs:
+  backfill:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 只核查输入中的精确番号，并追加匹配到的公开 LTX 下载链接
+        env:
+          CODES: ${{ inputs.codes }}
+        run: python scripts/sync_javdb.py --backfill-links --codes "$CODES"
+      - name: 验证数据库，不打印下载链接
+        run: python scripts/check_catalog.py >> "$GITHUB_STEP_SUMMARY"
+      - name: 只提交变更过的影视数据库
+        run: |
+          set -eu
+          git add -- data/movies.json
+          if git diff --cached --quiet; then echo '未找到可公开读取的新链接，数据库没有变更'; exit 0; fi
+          git -c user.name='github-actions[bot]'               -c user.email='41898282+github-actions[bot]@users.noreply.github.com'               commit -m 'chore: 补齐指定作品的公开 LTX 链接'
+          git push origin HEAD:main
