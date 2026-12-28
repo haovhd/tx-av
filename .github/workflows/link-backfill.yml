@@ -2,6 +2,11 @@ name: JavDB 缺链接只读试跑
 on:
   workflow_dispatch:
     inputs:
+      cookie_probe:
+        description: 只读检查JavDB网页登录Cookie能否访问登录保护的详情页
+        required: true
+        default: false
+        type: boolean
       codes:
         description: 可选，只读指定番号，例如 MIDE-345,MIXS-006,MIDE-395
         required: false
@@ -34,7 +39,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: 下载并校验 javdb-cli v0.9.1
+      - name: Download and verify javdbapi Cookie probe
+        if: inputs.cookie_probe == true
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/javdbapi"
+          curl -fsSL https://github.com/RPbro/javdbapi/releases/download/v0.3.2/javdbapi_0.3.2_linux_amd64.tar.gz -o "$RUNNER_TEMP/javdbapi.tar.gz"
+          printf '%s  %s\n' '6c1253b5cf53718c9749f8d7f05d338162bd67d6bcc9b364821eaaa609cdbc64' "$RUNNER_TEMP/javdbapi.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/javdbapi.tar.gz" -C "$RUNNER_TEMP/javdbapi" javdbapi
+          chmod 700 "$RUNNER_TEMP/javdbapi/javdbapi"
+      - name: Download and verify javdb-cli v0.9.1
+        if: inputs.cookie_probe != true
         run: |
           set -eu
           mkdir -p "$RUNNER_TEMP/javdb-cli"
@@ -42,9 +57,12 @@ jobs:
           printf '%s  %s\n' 'bcc125496ad3aeb0ca6259667c310b9fb69f057c861f2bbbe67725c704825724' "$RUNNER_TEMP/javdb-cli.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/javdb-cli.tar.gz" -C "$RUNNER_TEMP/javdb-cli" javdb
           chmod 700 "$RUNNER_TEMP/javdb-cli/javdb"
-      - name: 只读检查缺链作品
+      - name: Read-only check missing links or cookie session
         env:
           JAVDB_BIN: ${{ runner.temp }}/javdb-cli/javdb
+          JAVDBAPI_BIN: ${{ runner.temp }}/javdbapi/javdbapi
+          JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+          COOKIE_PROBE: ${{ inputs.cookie_probe }}
           JAVDB_USERNAME: ${{ secrets.JAVDB_USERNAME }}
           JAVDB_PASSWORD: ${{ secrets.JAVDB_PASSWORD }}
           RUNNER_TEMP: ${{ runner.temp }}
@@ -57,4 +75,5 @@ jobs:
           args=(--start "$BATCH_START" --limit "$BATCH_LIMIT")
           if [ "$VERIFY_ONLY" = "true" ]; then args+=(--verify-only); fi
           if [ -n "$BATCH_CODES" ]; then args+=(--codes "$BATCH_CODES"); fi
+          if [ "$COOKIE_PROBE" = "true" ]; then args+=(--cookie-probe); fi
           python scripts/link_backfill.py "${args[@]}"
