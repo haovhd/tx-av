@@ -15,6 +15,11 @@ def main():
  cookie=os.environ.get('JAVDB_COOKIE','')
  if not cookie:print('JAVDB_COOKIE Secret unavailable');return 2
  with tempfile.TemporaryDirectory() as td:
+  cookie=re.sub(r'(?i)^\s*cookie\s*:\s*','',cookie.strip(),count=1)
+  cookie=cookie.strip().strip('\"').strip("'")
+  cookie=re.sub(r'\s*;\s*','; ',cookie)
+  if not cookie or '\\n' in cookie or '\\r' in cookie or '=' not in cookie:
+   print('JAVDB_COOKIE format invalid; store only the Request Headers Cookie value');return 2
   cf=pathlib.Path(td)/'cookie';cf.write_text(cookie);os.chmod(cf,0o600)
   found=public=blocked=err=0; reasons={}
   for x in target:
