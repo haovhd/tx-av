@@ -1,4 +1,4 @@
-/* XD 扩展面板 —— 每日推荐 / 热门榜 / 女优墙 / 详情弹窗(剧照轮播+相似推荐) */
+/* XD 扩展面板 —— 每日推荐 / 热门榜 / 女优墙 / 影片详情页(剧照轮播+相似推荐) */
 (function () {
   if (window.__XDP) return;
   window.__XDP = 1;
@@ -287,22 +287,22 @@
     z.classList.add('on');
   }
 
-  /* ---------- 详情弹窗 ---------- */
-  function ensureDetail() {
-    if ($('#xdp-detail')) return;
-    var d = el('div', ''); d.id = 'xdp-detail';
-    d.innerHTML = '<div class="xdp-dwrap"><div class="xdp-top">' +
-      '<div class="xdp-title" id="xdp-dtitle"></div>' +
-      '<button class="xdp-close" id="xdp-dclose" title="关闭">✕</button></div>' +
-      '<div id="xdp-dbody"></div></div>';
-    document.body.appendChild(d);
-    d.addEventListener('click', function (e) { if (e.target === d) d.classList.remove('on'); });
-    $('#xdp-dclose', d).addEventListener('click', function () { d.classList.remove('on'); });
-  }
-
   function openDetail(it) {
-    ensureDetail();
-    loadData(function () {
+    location.assign('/?movie='+encodeURIComponent(it.code));
+  }
+  function renderMovie() {
+    const code=new URLSearchParams(location.search).get('movie');
+    if(!code || !window.txLibrary || $('#xdp-detail'))return;
+    DATA=window.txLibrary;
+    DATA.__byCode=Object.fromEntries(DATA.items.map(it=>[it.code,it]));
+    const it=DATA.items.find(row=>row.code===code);
+    const d=el('main');d.id='xdp-detail';
+    d.innerHTML='<div class="xdp-dwrap"><div class="xdp-top"><button id="xdp-dclose" type="button">← 返回影片库</button><div class="xdp-title" id="xdp-dtitle"></div></div><div id="xdp-dbody"></div></div>';
+    document.body.append(d);document.documentElement.classList.add('tx-film');
+    $('#xdp-dclose').onclick=()=>{if(document.referrer && new URL(document.referrer).origin===location.origin && !new URL(document.referrer).searchParams.has('movie') && history.length>1) history.back();else location.assign('/')};
+    if(!it){$('#xdp-dbody').textContent='未找到这部影片，请返回影片库。';return}
+    document.title=it.code+' · '+title(it);
+    (function(){
       // 帧列表：cover + 长截图切块 + samples
       var frames = [];
       if (it.cover) frames.push({ src: it.cover.replace(/w=\d+/, 'w=900'), pos: '50% 20%', fit: 'contain' });
@@ -336,7 +336,7 @@
         '<div class="row"><b>状态</b>' + (it.link ? '已有下载链接' : '待补链接') + '</div>' +
         '<div class="xdp-actors-inline" id="xdp-actors"></div>' +
         '<div class="xdp-btns">' +
-        (it.link ? '<button class="xdp-btn pri" id="xdp-copy">复制 ed2k</button>' : '') +
+        (it.link ? '<button class="xdp-btn pri" id="xdp-copy">复制链接</button>' : '') +
         (it.url ? '<a class="xdp-btn" href="' + esc(it.url) + '" target="_blank" rel="noopener">打开 JavDB</a>' : '') +
         '<button class="xdp-btn" id="xdp-more">更多同类</button>' +
         '</div></div></div>' +
@@ -368,10 +368,10 @@
       $('#xdp-prev').onclick = function () { setIdx(idx - 1); };
       $('#xdp-next').onclick = function () { setIdx(idx + 1); };
       document.addEventListener('keydown', function (e) {
-        if (!$('#xdp-detail').classList.contains('on')) return;
+        if (document.querySelector('dialog[open],#xdp-mask.on')) return;
         if (e.key === 'ArrowLeft') setIdx(idx - 1);
         if (e.key === 'ArrowRight') setIdx(idx + 1);
-        if (e.key === 'Escape') $('#xdp-detail').classList.remove('on');
+        
       });
 
       // 演员
@@ -389,7 +389,7 @@
       }
       if ($('#xdp-more')) {
         $('#xdp-more').onclick = function () {
-          $('#xdp-detail').classList.remove('on');
+          
           openPanel(); state.tab = 'rank'; renderPanel();
         };
       }
@@ -400,8 +400,8 @@
       if (!sim.length) sg.innerHTML = '<div class="xdp-empty">暂无相似作品</div>';
       sim.forEach(function (o) { sg.appendChild(card(o)); });
 
-      $('#xdp-detail').classList.add('on');
-    });
+      window.scrollTo(0,0);
+    })();
   }
 
   /* ---------- 头部按钮 ---------- */
@@ -428,31 +428,12 @@
   }
 
 
-  /* ---------- 主页面卡片接管：点封面打开详情弹窗 ---------- */
-  function hookMainCards() {
-    document.addEventListener('click', function (e) {
-      var t = e.target;
-      if (!t || !t.closest) return;
-      var card = t.closest('.card.clickable');
-      if (!card) return;
-      // 面板内部不接管
-      if (card.closest('#xdp-mask') || card.closest('#xdp-detail')) return;
-      // 按钮/链接/操作区不接管
-      if (t.closest('button, a, input, select, textarea, .actions')) return;
-      var code = card.getAttribute('data-code');
-      if (!code) return;
-      e.preventDefault();
-      e.stopPropagation();
-      loadData(function () {
-        var it = DATA.__byCode[code];
-        if (it) openDetail(it);
-      });
-    }, true);
-  }
-
   function boot() {
+    if(new URLSearchParams(location.search).get('movie')){
+      if(window.txLibrary)renderMovie();else window.addEventListener('tx-library-ready',renderMovie,{once:true});
+      return;
+    }
     addButton();
-    hookMainCards();
     new MutationObserver(function () { addButton(); })
       .observe(document.body, { childList: true, subtree: true });
   }
