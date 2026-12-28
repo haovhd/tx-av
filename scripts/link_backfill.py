@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Bounded JavDB LTX link backfill; updates only exact matching catalogue entries."""
-import argparse, json, os, pathlib, re, sys, time
+import argparse, json, os, pathlib, random, re, sys, time
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 DATA=pathlib.Path(os.environ.get('JAVDB_CATALOG_PATH',ROOT/'data/movies.json'))
 CODE_RE=re.compile(r'^[A-Z0-9]{2,10}-?[A-Z0-9]{2,8}$')
-REQUEST_DELAY=2.0
+MIN_DELAY=10.0
+MAX_DELAY=20.0
 def has_link(row):
  vals=[]
  for k in ('link','links'):
@@ -22,7 +23,7 @@ def main():
  rows=db.get('items') if isinstance(db,dict) else None
  if not isinstance(rows,list):print('catalog items invalid');return 2
  codes=list(dict.fromkeys(x.strip().upper() for x in a.codes.split(',') if x.strip()));missing=[x for x in rows if isinstance(x,dict) and not has_link(x)];targets=[x for c in codes for x in rows if isinstance(x,dict) and str(x.get('code','')).strip().upper()==c] if codes else missing[a.start:a.start+a.limit]
- print('items=%d missing=%d requested=%d batch=%d delay=%.1fs dry_run=%s'%(len(rows),len(missing),len(codes),len(targets),REQUEST_DELAY,a.dry_run))
+ print('items=%d missing=%d requested=%d batch=%d delay=%.1f-%.1fs dry_run=%s'%(len(rows),len(missing),len(codes),len(targets),MIN_DELAY,MAX_DELAY,a.dry_run))
  if not os.environ.get('JAVDB_COOKIE'):print('JAVDB_COOKIE secret unavailable');return 2
  sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent));from cookie_probe import probe_code
  checked=filled=no_match=errors=0
@@ -36,7 +37,8 @@ def main():
   else:
    checked+=1
    if not has_link(row) and set_links(row,r.get('links',[])):filled+=1;print('filled code=%s ltx_links=%d'%(code,len(r['links'])))
-  if index+1<len(targets):time.sleep(REQUEST_DELAY)
+  if index+1<len(targets):
+   delay=random.uniform(MIN_DELAY,MAX_DELAY);print('next_request_in=%.1fs'%delay,flush=True);time.sleep(delay)
  print('checked=%d filled=%d no_match=%d errors=%d'%(checked,filled,no_match,errors))
  if filled and not a.dry_run:DATA.write_text(json.dumps(db,ensure_ascii=False,separators=(',',':')),encoding='utf-8');print('catalogue_updated=true')
  else:print('catalogue_updated=false')
