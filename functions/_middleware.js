@@ -15,7 +15,6 @@ const day=86400000;
 async function route({request:r,env,next}){
  const db=env.AUTH_DB, u=new URL(r.url),p=u.pathname,now=Date.now();
  if(!db)return json('请先配置 AUTH_DB',503);
- if(r.method==='HEAD'&&p==='/data/movies.json')return next();
  const sql=(q,...args)=>args.length?db.prepare(q).bind(...args):db.prepare(q);
  const post=r.method==='POST';
  if(!['GET','HEAD'].includes(r.method)&&r.headers.get('Origin')!==u.origin)return json('来源不正确',403);
@@ -25,14 +24,23 @@ async function route({request:r,env,next}){
  if(p==='/account'&&!post)return page(me,!!(await sql('SELECT id FROM members WHERE admin=1').first()));
  if(p==='/api/favorites'){
   if(!me)return json('请登录',401);
-  if(r.method==='GET'){const rows=(await sql('SELECT kind,item_key,display_name,added_at FROM favorites WHERE user_id=? ORDER BY added_at',me.id).all()).results;return json('',200,{items:rows})}
-  if(r.method==='PUT'){
-   if(!r.headers.get('Content-Type')?.startsWith('application/json'))return json('请求格式错误',400);
-   const b=await r.json().catch(()=>null);if(!b||!Array.isArray(b.items)||b.items.length>12000)return json('收藏数据无效',400);
-   const seen=new Set(),items=[];
-   for(const v of b.items){if(!v||!['movie','actor'].includes(v.kind)||typeof v.key!=='string'||v.key.length<1||v.key.length>160||/[\\x00-\\x1f\\x7f]/.test(v.key)||typeof v.name!=='string'||v.name.length>200)return json('收藏项目无效',400);const key=v.key.trim(),name=v.name.trim();if(!key||!name)return json('收藏项目不能为空',400);const unique=v.kind+':'+key;if(seen.has(unique))continue;seen.add(unique);items.push({kind:v.kind,key,name})}
-   await sql('DELETE FROM favorites WHERE user_id=?',me.id).run();for(let i=0;i<items.length;i+=80){const chunk=items.slice(i,i+80);await db.batch(chunk.map(v=>sql('INSERT INTO favorites(user_id,kind,item_key,display_name,added_at) VALUES(?,?,?,?,?)',me.id,v.kind,v.key,v.name,now)))}return json('',200,{count:items.length})
-  }return json('方法不允许',405)
+  if(r.method==='GET'){
+   const read=()=>sql('SELECT kind,item_key FROM favorites WHERE user_id=? ORDER BY added_at',me.id).all();
+   let rows;try{rows=await read()}catch(err){if(!/no such table: (?:main\.)?favorites/i.test(err.message))throw err;await sql("CREATE TABLE IF NOT EXISTS favorites(user_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN ('movie','actor')),item_key TEXT NOT NULL,display_name TEXT NOT NULL,added_at INTEGER NOT NULL,PRIMARY KEY(user_id,kind,item_key));").run();rows=await read()}
+   return json('',200,{owner:me.id,name:me.name,items:rows.results});
+  }
+  if(!post)return json('请刷新页面',405);
+  if(!r.headers.get('Content-Type')?.startsWith('application/json')||Number(r.headers.get('Content-Length'))>50000)return json('格式错误',400);
+  const body=await r.json().catch(()=>null);if(body?.owner!==me.id)return json('请刷新账号',409);
+  if(!Array.isArray(body.changes)||!body.changes.length||body.changes.length>40)return json('收藏数量错误',400);
+  const batch=[];
+  for(const op of body.changes){
+   if(!Array.isArray(op))return json('格式错误',400);
+   const [kind,key,on]=op;
+   if(!['movie','actor'].includes(kind)||typeof key!=='string'||!key.trim()||key.length>160||/[\x00-\x1f\x7f]/.test(key)||typeof on!=='boolean')return json('无效收藏',400);
+   batch.push(on?sql('INSERT OR IGNORE INTO favorites(user_id,kind,item_key,display_name,added_at) VALUES(?,?,?,?,?)',me.id,kind,key,key,now):sql('DELETE FROM favorites WHERE user_id=? AND kind=? AND item_key=?',me.id,kind,key));
+  }
+  await db.batch(batch);return json();
  }
  if(p==='/account/action'&&post){
   if(!r.headers.get('Content-Type')?.startsWith('application/json')||Number(r.headers.get('Content-Length'))>4096)return json('请求格式错误',400);
@@ -95,6 +103,6 @@ async function route({request:r,env,next}){
  return response;
 }
 export async function onRequest(ctx){
- let out;try{out=await route(ctx)}catch(e){console.error('[account-function-error]',new URL(ctx.request.url).pathname,e?.name||'Error',e?.message||String(e));out=json('账户服务暂不可用，请检查 D1 配置',503)}
+ let out;try{out=await route(ctx)}catch(e){console.error('[account-function-error]',e?.name||'Error');out=json('账户服务暂不可用，请检查 D1 配置',503)}
  const res=new Response(out.body,out);res.headers.set('Cache-Control','private, no-store');res.headers.set('X-Content-Type-Options','nosniff');res.headers.set('X-Frame-Options','DENY');res.headers.set('Referrer-Policy','same-origin');return res;
 }
