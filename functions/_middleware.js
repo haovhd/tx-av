@@ -33,28 +33,6 @@ async function route({request:r,env,next}){
    await sql('DELETE FROM favorites WHERE user_id=?',me.id).run();for(let i=0;i<items.length;i+=80){const chunk=items.slice(i,i+80);await db.batch(chunk.map(v=>sql('INSERT INTO favorites(user_id,kind,item_key,display_name,added_at) VALUES(?,?,?,?,?)',me.id,v.kind,v.key,v.name,now)))}return json('',200,{count:items.length})
   }return json('方法不允许',405)
  }
- if(p==='/api/favorites'){
-  if(!me)return json('请登录',401);
-  if(r.method==='GET'){
-   const rows=(await sql('SELECT kind,item_key,display_name,added_at FROM favorites WHERE user_id=? ORDER BY added_at',me.id).all()).results;
-   return json('',200,{items:rows});
-  }
-  if(post||r.method==='PUT'){
-   if(!r.headers.get('Content-Type')?.startsWith('application/json'))return json('请求格式错误',400);
-   const b=await r.json().catch(()=>null);
-   if(!b||!Array.isArray(b.items)||b.items.length>12000)return json('收藏数据无效',400);
-   const seen=new Set(),items=[];
-   for(const v of b.items){
-    if(!v||!['movie','actor'].includes(v.kind)||typeof v.key!=='string'||v.key.length<1||v.key.length>160||/[\x00-\x1f\x7f]/.test(v.key)||typeof v.name!=='string'||v.name.length>200)return json('收藏项目无效',400);
-    const key=v.key.trim(),name=v.name.trim();if(!key||!name)return json('收藏项目不能为空',400);
-    const unique=v.kind+':'+key;if(seen.has(unique))continue;seen.add(unique);items.push({kind:v.kind,key,name});
-   }
-   await sql('DELETE FROM favorites WHERE user_id=?',me.id).run();
-   for(let i=0;i<items.length;i+=80){const chunk=items.slice(i,i+80);await db.batch(chunk.map(v=>sql('INSERT INTO favorites(user_id,kind,item_key,display_name,added_at) VALUES(?,?,?,?,?)',me.id,v.kind,v.key,v.name,now)));}
-   return json('',200,{count:items.length});
-  }
-  return json('方法不允许',405);
- }
  if(p==='/account/action'&&post){
   if(!r.headers.get('Content-Type')?.startsWith('application/json')||Number(r.headers.get('Content-Length'))>4096)return json('请求格式错误',400);
   const b=await r.json().catch(()=>null);if(!b||typeof b!=='object')return json('请求错误',400);
