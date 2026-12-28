@@ -365,7 +365,7 @@ document.addEventListener('load',({target:img})=>{
 .card .cover-btn img[data-layout=jacket],.xdp-card .cv img[data-layout=jacket]{position:absolute;top:50%;right:0;transform:translateY(-50%);max-width:none;max-height:none;width:var(--jacket-width)!important;height:var(--jacket-height)!important;object-fit:cover!important;object-position:right center!important}
 </style>
 
-<link rel="stylesheet" href="xd_plus.css?v=1">
+<link rel="stylesheet" href="xd_plus.css?v=2">
 <script>try{if(localStorage.getItem('jasna.theme')==='light'){document.documentElement.dataset.theme='light';document.querySelector('meta[name="theme-color"]').content='#f5f7fb'}}catch{}</script>
 <style>
 :root[data-theme=light]{color-scheme:light;--bg:#f5f7fb;--panel:#fff;--card:#fff;--text:#182338;--muted:#55647c;--line:#dce3ed;--line-strong:#b4bfd0;--chip:#edf2f8;--control:#eef2f8;--accent:#ba2851;--blue:#215abe;--gold:#9a6000;--warn:#a94907;--success:#08784d;--danger:#b32235}
@@ -407,7 +407,19 @@ document.addEventListener('load',({target:img})=>{
 <style>
 :root[data-theme=light] .sort .opt[data-tip]::before{background:transparent!important;border-color:transparent transparent #fff!important;box-shadow:none!important}
 @media(max-width:1024px){.header:has(.jasna-account-link){padding-right:56px!important}.header>a.jasna-account-link{position:absolute!important;right:10px;top:9px;transform:none!important}.header .sort{max-width:100%}.header .search-wrap{flex-shrink:1;min-width:0}}
-</style></head>
+</style><style id="tx-added-tip-light">
+/* Keep the time label readable even with a cached external stylesheet. */
+html:root[data-theme="light"] body #app .card time[data-tip]::after,
+html:root[data-theme="light"] body #app .card [data-tip]::after,
+html:root[data-theme="light"] body #app .sort .opt[data-tip]::after {
+ background:#fff!important;color:#182338!important;-webkit-text-fill-color:#182338!important;
+ text-shadow:none!important;box-shadow:0 0 0 1px #cbd5e1,0 4px 14px #17376022!important;
+}
+html:root[data-theme="light"] body #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::before{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+html:root[data-theme="light"] body #app .card time[data-tip]::before{border-top-color:white!important}
+html:root[data-theme="light"] body #app .sort .opt[data-tip]::before{border-bottom-color:white!important}
+</style>
+</head>
 <body>
 <!-- 蜜罐：真人看不见、点不到；自动抓页面链接的程序才会访问（worker/src/pass.ts，robots.txt 禁止抓 /api/） -->
 <a class="hp-link" href="/api/export" rel="nofollow" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">export</a>
