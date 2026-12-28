@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded read-only JavDB cookie probe; report only LTX-labelled magnets."""
+"""Bounded read-only JavDB cookie probe; count only magnets on LTX torrent rows."""
 import os, re, sys, urllib.parse, urllib.request, urllib.error, html as html_lib
 from html.parser import HTMLParser
 BASE='https://javdb.com'
@@ -25,41 +25,62 @@ def get(path,cookie):
  req=urllib.request.Request(BASE+path,headers={'User-Agent':UA,'Accept-Language':'zh-CN,zh;q=0.9','Cookie':cookie})
  with OPENER.open(req,timeout=30) as r:return r.status,r.read(2_000_000).decode('utf-8','replace')
 def plain(s):return html_lib.unescape(re.sub(r'<[^>]+>',' ',s))
-class TorrentParser(HTMLParser):
- def __init__(self):super().__init__(convert_charrefs=True);self.items=[];self.stack=[];self.current=None;self.depth=0
+class RowParser(HTMLParser):
+ """Keep each magnet tied to the smallest plausible torrent-row ancestor."""
+ def __init__(self):super().__init__(convert_charrefs=True);self.stack=[];self.rows=[]
  def handle_starttag(self,tag,attrs):
-  a=dict(attrs);cls=a.get('class','');tag=tag.lower()
-  if self.current is None and tag in ('div','article','li') and re.search(r'(?:item|torrent|magnet|resource)',cls,re.I):
-   self.current={'text':'','links':[]};self.depth=1
-  elif self.current is not None:
-   self.depth+=1
-   if tag=='a' and a.get('href','').lower().startswith('magnet:?'):self.current['links'].append(a['href'])
-  self.stack.append(tag)
+  attrs=dict(attrs);tag=tag.lower();node={'tag':tag,'attrs':attrs,'text':'','magnets':[],'parent':self.stack[-1] if self.stack else None}
+  if node['parent'] is not None:node['parent']['children'].append(node)
+  node['children']=[]
+  self.stack.append(node)
+  href=attrs.get('href','')
+  if tag=='a' and href.lower().startswith('magnet:?'):
+   # Select the nearest containing row-like element; never use a page-wide text window.
+   cur=node['parent'];chosen=None
+   while cur is not None:
+    cls=cur['attrs'].get('class','').lower()
+    if cur['tag'] in ('article','li') or re.search(r'(^|\s)(item|torrent|magnet|resource|columns)(\s|$)',cls):
+     chosen=cur;break
+    cur=cur['parent']
+   if chosen is not None:chosen['magnets'].append(href)
  def handle_data(self,data):
-  if self.current is not None:self.current['text']+=' '+data
+  for node in self.stack:node['text']+=' '+data
  def handle_endtag(self,tag):
   tag=tag.lower()
-  if self.current is not None:
-   self.depth-=1
-   if self.depth<=0:
-    if self.current['links']:self.items.append(self.current)
-    self.current=None;self.depth=0
-  if self.stack:
-   try:self.stack=self.stack[:len(self.stack)-1-self.stack[::-1].index(tag)]
-   except ValueError:pass
+  for i in range(len(self.stack)-1,-1,-1):
+   if self.stack[i]['tag']==tag:
+    del self.stack[i:];break
+ def result(self):
+  out=[];seen=set()
+  def walk(n):
+   links=n['magnets']
+   # Only emit links for the smallest matching row; nested row wrappers won't duplicate.
+   if links:
+    label=html_lib.unescape(n['text'])
+    if re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',label,re.I):
+     for link in links:
+      if link not in seen:seen.add(link);out.append(link)
+   for child in n['children']:walk(child)
+  # Roots aren't retained separately; row nodes are reachable from active parser tree list below.
+  for root in self.roots:walk(root)
+  return out
+ def reset(self):super().reset();self.stack=[];self.roots=[]
+ def handle_starttag(self,tag,attrs):
+  attrs=dict(attrs);tag=tag.lower();parent=self.stack[-1] if self.stack else None
+  node={'tag':tag,'attrs':attrs,'text':'','magnets':[],'children':[],'parent':parent}
+  if parent:parent['children'].append(node)
+  else:self.roots.append(node)
+  self.stack.append(node)
+  href=attrs.get('href','')
+  if tag=='a' and href.lower().startswith('magnet:?'):
+   cur=parent;chosen=None
+   while cur is not None:
+    cls=cur['attrs'].get('class','').lower()
+    if cur['tag'] in ('article','li') or re.search(r'(^|\s)(item|torrent|magnet|resource|columns)(\s|$)',cls):chosen=cur;break
+    cur=cur['parent']
+   if chosen is not None:chosen['magnets'].append(href)
 def ltx_magnets(detail):
- # Associate visible torrent title (e.g. "av4ch.com@MIDE-345.mp4 LTX") with its magnet.
- p=TorrentParser();p.feed(detail)
- found=[]
- for item in p.items:
-  name=html_lib.unescape(item['text'])
-  if re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',name,re.I):found.extend(item['links'])
- # Conservative fallback for layouts where torrent cards are not recognized: pair magnet anchors with nearby rendered text.
- if not found:
-  for m in re.finditer(r'href=["\'](magnet:\?[^"\']+)["\']',detail,re.I):
-   snippet=detail[max(0,m.start()-2500):min(len(detail),m.end()+1000)]
-   if re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',plain(snippet),re.I):found.append(html_lib.unescape(m.group(1)))
- return list(dict.fromkeys(found))
+ p=RowParser();p.feed(detail);return p.result()
 def probe_code(code):
  code=code.upper()
  if not re.fullmatch(r'[A-Z0-9-]{3,32}',code):return {'status':'error','category':'invalid_code'}
@@ -75,10 +96,8 @@ def probe_code(code):
   if not found:return {'status':'no_match'}
   for vid in found:
    _,detail=get(vid,cookie);m=re.search(r'<h2[^>]*class=["\'][^"\']*title[^"\']*["\'][^>]*>(.*?)</h2>',detail,re.I|re.S);title=plain(m.group(1)) if m else ''
-   c=re.search(r'(?<![A-Z0-9])'+re.escape(code)+r'(?![A-Z0-9])',title,re.I)
-   if not c:continue
-   links=ltx_magnets(detail)
-   return {'status':'ok','magnets':len(links),'links':links}
+   if not re.search(r'(?<![A-Z0-9])'+re.escape(code)+r'(?![A-Z0-9])',title,re.I):continue
+   links=ltx_magnets(detail);return {'status':'ok','magnets':len(links),'links':links}
   return {'status':'error','category':'detail_mismatch'}
  except urllib.error.HTTPError as e:return {'status':'error','category':'rate_limited' if e.code==429 else 'challenge' if e.code==403 else 'http_'+str(e.code)}
  except Exception:return {'status':'error','category':'request_failed'}
