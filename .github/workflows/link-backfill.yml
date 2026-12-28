@@ -1,0 +1,42 @@
+name: JavDB 缺链接只读试跑
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: 从缺链队列第几条开始（0起）
+        required: true
+        default: '0'
+        type: string
+      limit:
+        description: 本批检查数量（1-25）
+        required: true
+        default: '5'
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: ltx-magnet-readonly-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: 下载并校验固定版本 javdbapi
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/javdbapi"
+          curl -fsSL https://github.com/RPbro/javdbapi/releases/download/v0.3.2/javdbapi_0.3.2_linux_amd64.tar.gz -o "$RUNNER_TEMP/javdbapi.tar.gz"
+          curl -fsSL https://github.com/RPbro/javdbapi/releases/download/v0.3.2/checksums.txt -o "$RUNNER_TEMP/checksums.txt"
+          echo '6c1253b5cf53718c9749f8d7f05d338162bd67d6bcc9b364821eaaa609cdbc64  $RUNNER_TEMP/javdbapi.tar.gz' | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/javdbapi.tar.gz" -C "$RUNNER_TEMP/javdbapi" javdbapi
+          chmod 700 "$RUNNER_TEMP/javdbapi/javdbapi"
+      - name: 只读检查缺链作品
+        env:
+          JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+          JAVDBAPI_BIN: ${{ runner.temp }}/javdbapi/javdbapi
+          BATCH_START: ${{ inputs.start }}
+          BATCH_LIMIT: ${{ inputs.limit }}
+        run: python scripts/link_backfill.py --start "$BATCH_START" --limit "$BATCH_LIMIT"
