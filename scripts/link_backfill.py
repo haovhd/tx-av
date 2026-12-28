@@ -50,107 +50,84 @@ def main():
         bool(a.verify_only and requested)))
     if absent:
         print('requested_codes_not_found=' + ','.join(absent))
-    go = os.environ.get('JAVDBAPI_BIN') or shutil.which('javdbapi')
+    go = os.environ.get('JAVDB_BIN') or shutil.which('javdb')
     if not go:
-        print('javdbapi CLI unavailable')
+        print('javdb CLI unavailable')
         return 2
-    cookie = os.environ.get('JAVDB_COOKIE', '')
-    if not cookie:
-        print('JAVDB_COOKIE Secret unavailable')
+    common = ['--host', 'main', '--log-level', 'error']
+    if os.environ.get('JAVDB_AUTH_STORE'):
+        os.environ['HOME'] = os.environ['JAVDB_AUTH_STORE']
+    try:
+        auth_check = subprocess.run([go, *common, 'auth', 'check', '--json'], capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        print('JavDB auth check timed out; stopped without changes')
         return 2
-    cookie = re.sub(r'(?i)^\s*cookie\s*:\s*', '', cookie.strip(), count=1).strip().strip('"').strip("'")
-    cookie = re.sub(r'\s*;\s*', '; ', cookie)
-    if not cookie or '\n' in cookie or '\r' in cookie or '=' not in cookie:
-        print('JAVDB_COOKIE format invalid')
-        return 2
-    with tempfile.TemporaryDirectory() as tmp:
-        cookie_file = pathlib.Path(tmp) / 'cookie'
-        cookie_file.write_text(cookie, encoding='utf-8')
-        os.chmod(cookie_file, 0o600)
-        common = ['--base-url', 'https://javdb.com', '--cookie-file', str(cookie_file),
-                  '--rate', '1', '--burst', '1', '--output', 'console',
-                  '--output-dir', str(pathlib.Path(tmp) / 'cache')]
-        exact = search_hits = summaries_magnet = detail_magnet = blocked = errors = 0
-        categories = {}
-        for item in target:
-            code = item.get('code', '').strip().upper()
-            url = item.get('url', '')
-            detail_id = re.fullmatch(r'https://javdb\.com/v/([A-Za-z0-9]+)(?:[?#].*)?', url)
-            vid = detail_id.group(1) if detail_id and not a.verify_only else ''
-            if not vid:
-                if not CODE_RE.fullmatch(code):
-                    categories['invalid_code'] = categories.get('invalid_code', 0) + 1
-                    errors += 1
-                    continue
-                try:
-                    sr = run_cli(go, common, ['search', '--keyword', code, '--summary-only',
-                        '--page', '1', '--max-pages', '2'], 50)
-                except subprocess.TimeoutExpired:
-                    categories['search_timeout'] = categories.get('search_timeout', 0) + 1
-                    errors += 1
-                    continue
-                if sr.returncode:
-                    text = (sr.stderr + ' ' + sr.stdout).lower()
-                    kind = ('challenge' if 'challenge' in text or '403' in text else
-                            'authentication' if 'authentication' in text or 'login' in text or '401' in text else
-                            'rate_limited' if '429' in text or 'rate limit' in text else 'search_error')
-                    categories[kind] = categories.get(kind, 0) + 1
-                    if kind in ('challenge', 'authentication', 'rate_limited'):
-                        blocked += 1
-                    else:
-                        errors += 1
-                    continue
-                found = []
-                for line in sr.stdout.splitlines():
-                    try:
-                        result = json.loads(line)
-                    except Exception:
-                        continue
-                    if result.get('code', '').strip().upper() == code:
-                        found.append(result)
-                found.sort(key=lambda x: (not bool(x.get('availability', {}).get('has_magnet')), x.get('id', '')))
-                if not found:
-                    categories['search_no_exact_match'] = categories.get('search_no_exact_match', 0) + 1
-                    continue
-                search_hits += 1
-                summary_magnet = any(x.get('availability', {}).get('has_magnet') for x in found)
-                summaries_magnet += int(summary_magnet)
-                vid = found[0].get('id', '')
-                if not re.fullmatch(r'[A-Za-z0-9]+', vid):
-                    categories['invalid_video_id'] = categories.get('invalid_video_id', 0) + 1
-                    errors += 1
-                    continue
+    if auth_check.returncode:
+        username, password = os.environ.get('JAVDB_USERNAME', ''), os.environ.get('JAVDB_PASSWORD', '')
+        if not username or not password:
+            print('JavDB username/password Secrets unavailable')
+            return 2
+        with tempfile.TemporaryDirectory() as auth_dir:
+            credentials = pathlib.Path(auth_dir) / 'credentials.json'
+            credentials.write_text(json.dumps({'username': username, 'password': password}), encoding='utf-8')
+            os.chmod(credentials, 0o600)
             try:
-                vr = run_cli(go, common, ['video', '--id', vid], 50)
+                login = subprocess.run([go, *common, 'auth', 'login', '--ocr', '--json', '--credentials-file', str(credentials)], capture_output=True, text=True, timeout=180)
             except subprocess.TimeoutExpired:
-                categories['detail_timeout'] = categories.get('detail_timeout', 0) + 1
+                print('JavDB login timed out; stopped without changes')
+                return 2
+        try:
+            verified = subprocess.run([go, *common, 'auth', 'check', '--json'], capture_output=True, text=True, timeout=30)
+        except subprocess.TimeoutExpired:
+            print('JavDB post-login verification timed out; stopped without changes')
+            return 2
+        if login.returncode or verified.returncode:
+            print('JavDB sign-in failed or captcha challenge requires manual action; no catalog changes made')
+            return 2
+
+    exact = search_hits = summaries_magnet = detail_magnet = blocked = errors = 0
+    categories = {}
+    for item in target:
+        code = item.get('code', '').strip().upper()
+        if not CODE_RE.fullmatch(code):
+            categories['invalid_code'] = categories.get('invalid_code', 0) + 1
+            errors += 1
+            continue
+        try:
+            result = run_cli(go, common, ['search', code, '--zone', 'all', '--limit', '5', '--magnets', '0', '--json'], 70)
+        except subprocess.TimeoutExpired:
+            categories['search_timeout'] = categories.get('search_timeout', 0) + 1
+            errors += 1
+            continue
+        if result.returncode:
+            text = (result.stderr + ' ' + result.stdout).lower()
+            kind = ('challenge' if 'challenge' in text or '403' in text else
+                    'authentication' if 'authentication' in text or 'login' in text or '401' in text else
+                    'captcha' if 'captcha' in text else
+                    'rate_limited' if '429' in text or 'rate limit' in text else 'search_error')
+            categories[kind] = categories.get(kind, 0) + 1
+            if kind in ('challenge', 'authentication', 'captcha', 'rate_limited'):
+                blocked += 1
+            else:
                 errors += 1
+            continue
+        try:
+            payload = json.loads(result.stdout.strip().splitlines()[-1])
+            movies = payload.get('movies', [])
+            doc = next((m for m in movies if m.get('number', m.get('code', '')).strip().upper() == code), None)
+            if doc is None:
+                categories['no_exact_movie'] = categories.get('no_exact_movie', 0) + 1
                 continue
-            if vr.returncode:
-                text = (vr.stderr + ' ' + vr.stdout).lower()
-                kind = ('challenge' if 'challenge' in text or '403' in text else
-                        'authentication' if 'authentication' in text or 'login' in text or '401' in text else
-                        'rate_limited' if '429' in text or 'rate limit' in text else 'detail_error')
-                categories[kind] = categories.get(kind, 0) + 1
-                if kind in ('challenge', 'authentication', 'rate_limited'):
-                    blocked += 1
-                else:
-                    errors += 1
-                continue
-            try:
-                doc = json.loads(vr.stdout.strip().splitlines()[-1]).get('detail', {})
-            except Exception:
-                categories['invalid_detail_json'] = categories.get('invalid_detail_json', 0) + 1
-                errors += 1
-                continue
-            if doc.get('summary', {}).get('code', '').strip().upper() != code:
-                categories['detail_code_mismatch'] = categories.get('detail_code_mismatch', 0) + 1
-                continue
-            exact += 1
-            detail_magnet += bool(doc.get('magnets'))
-        print('checked=%d exact_detail=%d search_exact=%d summary_marks_magnet=%d detail_has_magnets=%d blocked_or_auth=%d errors=%d categories=%s' % (
-            len(target), exact, search_hits, summaries_magnet, detail_magnet, blocked, errors,
-            ','.join('%s:%d' % (k, categories[k]) for k in sorted(categories)) or 'none'))
+        except Exception:
+            categories['invalid_detail_json'] = categories.get('invalid_detail_json', 0) + 1
+            errors += 1
+            continue
+        exact += 1
+        magnets = doc.get('magnets', [])
+        detail_magnet += bool(magnets)
+    print('checked=%d exact_detail=%d cli_search_with_magnets=%d detail_has_magnets=%d blocked_or_auth=%d errors=%d categories=%s' % (
+        len(target), exact, exact, detail_magnet, blocked, errors,
+        ','.join('%s:%d' % (k, categories[k]) for k in sorted(categories)) or 'none'))
     return 0
 
 
