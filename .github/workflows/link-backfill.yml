@@ -18,9 +18,9 @@ on:
         default: ''
         type: string
       dry_run:
-        description: 只检查不写回数据库
+        description: 只检查不写回数据库（默认关闭：补链后提交 main）
         required: true
-        default: true
+        default: false
         type: boolean
 permissions:
   contents: write
