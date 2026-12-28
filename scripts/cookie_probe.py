@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded read-only JavDB cookie probe; count only magnets attached to LTX-labelled rows."""
+"""Bounded read-only JavDB cookie probe; count only LTX-labelled torrent links."""
 import os,re,sys,urllib.parse,urllib.request,urllib.error,html as html_lib
 from html.parser import HTMLParser
 BASE='https://javdb.com';UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'
@@ -23,43 +23,15 @@ def get(path,cookie):
  q=urllib.request.Request(BASE+path,headers={'User-Agent':UA,'Accept-Language':'zh-CN,zh;q=0.9','Cookie':cookie})
  with OPENER.open(q,timeout=30) as r:return r.read(2_000_000).decode('utf-8','replace')
 def visible(s):return html_lib.unescape(re.sub(r'<[^>]*>',' ',s))
-class MagnetRows(HTMLParser):
- def __init__(self):super().__init__(convert_charrefs=True);self.stack=[];self.rows=[]
- def handle_starttag(self,tag,attrs):
-  a=dict(attrs);tag=tag.lower();parent=self.stack[-1] if self.stack else None
-  node={'tag':tag,'cls':a.get('class',''),'text':'','magnets':[],'children':[]}
-  if parent:parent['children'].append(node)
-  else:self.rows.append(node)
-  self.stack.append(node)
-  href=a.get('href','')
-  if tag=='a' and href.lower().startswith('magnet:?'):
-   # Assign to nearest recognized item container; LTX may be in sibling title/name block.
-   for ancestor in reversed(self.stack[:-1]):
-    if ancestor['tag'] in ('article','li') or re.search(r'(item|torrent|magnet|resource|columns|box)',ancestor['cls'],re.I):
-     ancestor['magnets'].append(html_lib.unescape(href));break
- def handle_data(self,data):
-  for n in self.stack:n['text']+=' '+data
- def handle_endtag(self,tag):
-  tag=tag.lower()
-  for i in range(len(self.stack)-1,-1,-1):
-   if self.stack[i]['tag']==tag:del self.stack[i:];break
- def ltx(self):
-  out=[];seen=set()
-  def walk(n):
-   if n['magnets'] and re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',n['text'],re.I):
-    for u in n['magnets']:
-     if u not in seen:seen.add(u);out.append(u)
-   for c in n['children']:walk(c)
-  for r in self.rows:walk(r)
-  return out
 def ltx_magnets(detail):
- p=MagnetRows();p.feed(detail);found=p.ltx()
- if found:return found
- # JavDB may put the visible torrent name and its magnet href in sibling blocks.
- # Collect magnet anchors and title headings, then pair only within the closest torrent block.
- for block in re.findall(r'<(?:div|li|article)\b[^>]*(?:class|id)=["\'][^"\']*(?:torrent|magnet|item|resource|box)[^"\']*["\'][^>]*>.*?</(?:div|li|article)>',detail,re.I|re.S):
-  if not re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',visible(block),re.I):continue
-  found.extend(html_lib.unescape(x) for x in re.findall(r'href=["\'](magnet:\?[^"\']+)["\']',block,re.I))
+ # JavDB exposes the copyable resource in data-clipboard-text, not as an href.
+ found=[]
+ for attrs in re.findall(r'<button\b[^>]*class=["\'][^"\']*copy-to-clipboard[^"\']*["\'][^>]*>',detail,re.I):
+  value=re.search(r'data-clipboard-text=["\']([^"\']+)["\']',attrs,re.I)
+  if not value:continue
+  link=html_lib.unescape(value.group(1));decoded=urllib.parse.unquote(link)
+  label=decoded.split('|')[2] if '|' in decoded and decoded.startswith(('ed2k://','magnet:?')) else decoded
+  if re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',label,re.I):found.append(link)
  return list(dict.fromkeys(found))
 def probe_code(code):
  code=code.upper()
