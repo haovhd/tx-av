@@ -29,8 +29,7 @@ jobs:
           set -eu
           mkdir -p "$RUNNER_TEMP/javdbapi"
           curl -fsSL https://github.com/RPbro/javdbapi/releases/download/v0.3.2/javdbapi_0.3.2_linux_amd64.tar.gz -o "$RUNNER_TEMP/javdbapi.tar.gz"
-          curl -fsSL https://github.com/RPbro/javdbapi/releases/download/v0.3.2/checksums.txt -o "$RUNNER_TEMP/checksums.txt"
-          echo '6c1253b5cf53718c9749f8d7f05d338162bd67d6bcc9b364821eaaa609cdbc64  $RUNNER_TEMP/javdbapi.tar.gz' | sha256sum -c -
+          printf '%s  %s\n' '6c1253b5cf53718c9749f8d7f05d338162bd67d6bcc9b364821eaaa609cdbc64' "$RUNNER_TEMP/javdbapi.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/javdbapi.tar.gz" -C "$RUNNER_TEMP/javdbapi" javdbapi
           chmod 700 "$RUNNER_TEMP/javdbapi/javdbapi"
       - name: 只读检查缺链作品
