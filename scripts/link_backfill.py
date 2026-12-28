@@ -3,9 +3,8 @@
 import argparse, json, os, pathlib, random, re, sys, time
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 DATA=pathlib.Path(os.environ.get('JAVDB_CATALOG_PATH',ROOT/'data/movies.json'))
-CODE_RE=re.compile(r'^[A-Z0-9]{2,10}-?[A-Z0-9]{2,8}$')
-MIN_DELAY=10.0
-MAX_DELAY=20.0
+CODE_RE=re.compile(r'^[A-Z0-9]{2,10}(?:-[A-Z0-9]{1,10}){1,3}$')
+MIN_DELAY=10.0;MAX_DELAY=20.0
 def has_link(row):
  vals=[]
  for k in ('link','links'):
@@ -29,7 +28,7 @@ def main():
  checked=filled=no_match=errors=0
  for index,row in enumerate(targets):
   code=str(row.get('code','')).strip().upper()
-  if not CODE_RE.fullmatch(code):errors+=1;print('skip invalid_code');continue
+  if not CODE_RE.fullmatch(code):errors+=1;print('skip invalid_code '+code);continue
   try:r=probe_code(code)
   except Exception:r={'status':'error','category':'request_failed'}
   if r.get('status')=='no_match':no_match+=1
