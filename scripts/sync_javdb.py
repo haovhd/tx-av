@@ -108,7 +108,7 @@ def find_zh_subtitle(code, tries=4):
             ups.append(m)
         for m in ups[:tries]:
             page = curl("https://www.subtitlecat.com/" + m)
-            for srt in re.findall(r'href="([^"]+\.srt)"', page):
+            for srt in re.findall(r'href="([^\"]+\.srt)"', page):
                 fname = srt.split("/")[-1]
                 if want not in _norm(fname):
                     continue
