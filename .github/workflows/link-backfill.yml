@@ -1,23 +1,59 @@
-name: JavDB Cookie 只读探针
+name: JavDB LTX 磁力补链
 on:
   workflow_dispatch:
     inputs:
-      code:
-        description: 只检查一个精确番号
+      limit:
+        description: 单次最多检查多少条缺链接影片（1-25）
         required: true
-        default: MIDE-345
+        default: '5'
         type: string
+      start:
+        description: 缺链接列表起始偏移
+        required: true
+        default: '0'
+        type: string
+      codes:
+        description: 可选，逗号分隔的指定番号；指定后只检查这些影片
+        required: false
+        default: ''
+        type: string
+      dry_run:
+        description: 只检查不写回数据库
+        required: true
+        default: true
+        type: boolean
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: ltx-link-backfill
+  cancel-in-progress: false
 jobs:
-  probe:
+  backfill:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Probe current cookie without printing it
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 从 JavDB 精确抓取 LTX 链接并补齐空缺
         env:
           JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
-          PROBE_CODE: ${{ inputs.code }}
-        run: python scripts/cookie_probe.py "$PROBE_CODE"
+        run: |
+          set -euo pipefail
+          python scripts/link_backfill.py --limit '${{ inputs.limit }}' --start '${{ inputs.start }}' --codes '${{ inputs.codes }}' ${{ inputs.dry_run && '--dry-run' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 校验目录
+        run: python scripts/check_catalog.py >> "$GITHUB_STEP_SUMMARY"
+      - name: 推送已补齐的影片库
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          git add -- data/movies.json
+          if git diff --cached --quiet; then echo '没有缺链影片可补'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: 补齐 JavDB LTX 下载链接'
+          git push origin HEAD:main
