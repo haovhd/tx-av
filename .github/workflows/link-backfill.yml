@@ -25,7 +25,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: ltx-link-backfill
+  group: ltx-sync
   cancel-in-progress: false
 jobs:
   backfill:
@@ -42,9 +42,15 @@ jobs:
       - name: 从 JavDB 精确抓取 LTX 链接并补齐空缺
         env:
           JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+          BACKFILL_LIMIT: ${{ inputs.limit }}
+          BACKFILL_START: ${{ inputs.start }}
+          BACKFILL_CODES: ${{ inputs.codes }}
+          BACKFILL_DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
-          python scripts/link_backfill.py --limit '${{ inputs.limit }}' --start '${{ inputs.start }}' --codes '${{ inputs.codes }}' ${{ inputs.dry_run && '--dry-run' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
+          args=(--limit "$BACKFILL_LIMIT" --start "$BACKFILL_START" --codes "$BACKFILL_CODES")
+          if [ "$BACKFILL_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python scripts/link_backfill.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 校验目录
         run: python scripts/check_catalog.py >> "$GITHUB_STEP_SUMMARY"
       - name: 推送已补齐的影片库
