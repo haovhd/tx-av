@@ -16,7 +16,7 @@ def main():
  if not cookie:print('JAVDB_COOKIE Secret unavailable');return 2
  with tempfile.TemporaryDirectory() as td:
   cf=pathlib.Path(td)/'cookie';cf.write_text(cookie);os.chmod(cf,0o600)
-  found=public=blocked=err=0
+  found=public=blocked=err=0; reasons={}
   for x in target:
    url=x.get('url','');m=re.fullmatch(r'https://javdb\.com/v/([A-Za-z0-9]+)(?:[?#].*)?',url)
    if not m:continue
@@ -25,8 +25,16 @@ def main():
    except subprocess.TimeoutExpired:err+=1;continue
    if r.returncode:
     text=(r.stderr+' '+r.stdout).lower()
-    if any(z in text for z in ['challenge','403','authentication','login','429']):blocked+=1
-    else:err+=1
+    if any(z in text for z in ['challenge','403']): reason='challenge'
+    elif any(z in text for z in ['authentication','login','401']): reason='authentication'
+    elif '429' in text or 'rate limit' in text or 'rate_limited' in text: reason='rate_limited'
+    elif 'cookie' in text: reason='cookie_rejected'
+    elif 'parse' in text: reason='parse_error'
+    elif 'not found' in text: reason='not_found'
+    else: reason='request_or_cli_error'
+    reasons[reason]=reasons.get(reason,0)+1
+    if reason in ('challenge','authentication','rate_limited'): blocked+=1
+    else: err+=1
     continue
    try:obj=json.loads(r.stdout.strip().splitlines()[-1]);detail=obj.get('detail',{});magnets=detail.get('magnets',[])
    except Exception:err+=1;continue
@@ -34,6 +42,6 @@ def main():
    ltx_tag=any(re.search(r'\bLTX\b',t.get('name',''),re.I) for t in detail.get('tags',[]));tagged=[z for z in magnets if ltx_tag and x.get('code','').upper() in z.get('name','').upper()]
    if exact and tagged:found+=1
    else:public+=1
-  print('checked=%d candidates_detail_has_LTX_and_exact_code=%d no_candidate=%d blocked_or_auth=%d errors=%d'%(len(target),found,public,blocked,err))
+  print('checked=%d candidates_detail_has_LTX_and_exact_code=%d no_candidate=%d blocked_or_auth=%d errors=%d categories=%s'%(len(target),found,public,blocked,err,','.join('%s:%d'%(k,reasons[k]) for k in sorted(reasons)) or 'none'))
   return 0
 if __name__=='__main__':raise SystemExit(main())
