@@ -4,37 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jasna-LTX 资源库</title>
-<meta name="description" content="Jasna-LTX 资源库">
+<meta name="description" content="Jasna-LTX 资源库：按番号、标题、女优、片商和分类查找 LTX 作品，查看封面、评分和长截图">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="googlebot" content="noindex, nofollow">
 <meta name="rating" content="adult">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0f1013">
-<meta name="ltx-app" content="ltx-115">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Jasna-LTX"><meta property="og:title" content="Jasna-LTX 资源库"><meta property="og:description" content="按番号、标题、女优、片商和分类查找 LTX 作品"><meta property="og:url" content="https://ltx.libray.workers.dev/"><meta property="og:locale" content="zh_CN"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Jasna-LTX 资源库">
+<meta name="theme-color" content="#0f1013"><meta name="ltx-app" content="ltx-115">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23f43f5e'/%3E%3Cpath d='M20 14h10v27h16v9H20z' fill='%23fff'/%3E%3C/svg%3E">
+<script type="module" crossorigin>(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),t.credentials=e.crossOrigin===`use-credentials`?`include`:e.crossOrigin===`anonymous`?`omit`:`same-origin`}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();</script>
 <style>
-:root[data-theme="light"] .sort {background:#fff!important;border-color:#dce3ed!important;box-shadow:0 4px 16px #14233a18!important}
-:root[data-theme="light"] .sort .opt {background:#fff!important;color:#26354b!important}
-:root[data-theme="light"] .sort .opt:hover {background:#edf2f8!important;color:#182338!important}
-:root[data-theme="light"] .sort .opt.on {background:#f8e8ee!important;color:#9f2348!important}
-.jasna-tools {display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin:0 0 12px}
-.jasna-tools button {cursor:pointer;color:var(--text);background:var(--panel);border:1px solid var(--line-strong);border-radius:20px;font:600 13px/1.3 var(--font);padding:8px 14px}
-.jasna-tools button:hover {border-color:var(--blue)}
-.jasna-tools .jasna-bottom-actions {margin-left:auto;display:flex;gap:8px;align-items:center}
-.jasna-tools #jasna-theme {width:38px;height:38px;padding:0;border-radius:50%;font-size:18px}
-.jasna-tools #jasna-select {background:var(--primary);color:#fff;border-color:transparent}
-.jasna-account-link {position:absolute;right:20px;top:50%;transform:translateY(-50%);z-index:120;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--panel,#fff);color:var(--text,#182338);border:1px solid var(--line-strong,#ccd6e7);text-decoration:none}
-.jasna-account-link svg {width:20px;height:20px}
-.jasna-dock {position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px;box-shadow:0 8px 32px #0003;width:max-content;max-width:96vw;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
-.main:has(.jasna-dock) {padding-bottom:175px!important}
+:root[data-theme="light"] .sort{background:#fff!important;border-color:#dce3ed!important;box-shadow:0 4px 16px #14233a18!important}
+:root[data-theme="light"] .sort .opt{background:#fff!important;color:#26354b!important}
+:root[data-theme="light"] .sort .opt:hover{background:#edf2f8!important;color:#182338!important}
+:root[data-theme="light"] .sort .opt.on{background:#f8e8ee!important;color:#9f2348!important}
+.jasna-tools,.jasna-dock{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.jasna-tools{margin-bottom:12px}
+.jasna-tools button{cursor:pointer;color:var(--text);background:var(--panel);border:1px solid var(--line-strong);border-radius:20px;font:600 13px/1.3 var(--font);padding:8px 14px}
+.jasna-tools button:hover{border-color:var(--blue)}.jasna-tools button:disabled{opacity:.5;cursor:default}
+.jasna-tools .jasna-bottom-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.jasna-tools #jasna-theme{width:38px;height:38px;padding:0;border-radius:50%;font-size:18px}
+.jasna-tools #jasna-select,#jasna-copy{background:var(--primary);color:#fff;border-color:transparent}
+.jasna-dock{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px;box-shadow:0 8px 32px #0003;width:max-content;max-width:96vw;justify-content:center;font-size:14px}
+.main:has(.jasna-dock){padding-bottom:175px!important}
+.jasna-account-link{position:absolute;right:18px;top:50%;transform:translateY(-50%);z-index:120;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--panel,#fff);color:var(--text,#182338);border:1px solid var(--line-strong,#ccd6e7);text-decoration:none}
+.jasna-account-link svg{width:20px;height:20px}
 @media(max-width:600px){.jasna-tools button{padding:8px 10px}.jasna-account-link{right:10px}}
 </style>
-<script type="module" crossorigin>(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),t.credentials=e.crossOrigin===`use-credentials`?`include`:e.crossOrigin===`anonymous`?`omit`:`same-origin`}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();
-</script>
-<script type="module" crossorigin src="/js/app.js"></script>
 </head>
 <body>
-<div id="app"></div>
+<a class="hp-link" href="/api/export" rel="nofollow" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">export</a>
+<div id="app"><div class="sk-page" role="status" aria-live="polite"><div class="sk-head"><div class="sk-brand"><span class="sk-mark">Jasna-LTX</span><span class="sk-name">资源库</span></div><i class="sk sk-search"></i><i class="sk sk-pill"></i><i class="sk sk-pill sk-pill-s"></i></div><div class="sk-layout"><div class="sk-side"><i class="sk sk-actor"></i><i class="sk sk-actor"></i><i class="sk sk-actor"></i><i class="sk sk-actor"></i><i class="sk sk-actor"></i></div><div class="sk-main"><p class="sk-note">正在读取作品列表…</p><div class="sk-grid"><div class="sk-card"><i class="sk sk-cover"></i><div class="sk-body"><i class="sk sk-line"></i><i class="sk sk-line"></i></div></div><div class="sk-card"><i class="sk sk-cover"></i><div class="sk-body"><i class="sk sk-line"></i><i class="sk sk-line"></i></div></div><div class="sk-card"><i class="sk sk-cover"></i><div class="sk-body"><i class="sk sk-line"></i><i class="sk sk-line"></i></div></div></div></div></div></div>
+<script type="module" crossorigin src="/js/app.js"></script>
 <script>
-(()=>{const path=location.pathname;if(path==='/account')return;const mount=()=>{const header=document.querySelector('.header');if(!header||header.querySelector('.jasna-account-link'))return;const a=document.createElement('a');a.className='jasna-account-link';a.href='/account';a.title='账户管理';a.setAttribute('aria-label','账户管理');a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg>';header.append(a)};new MutationObserver(mount).observe(document.documentElement,{childList:true,subtree:true});mount()})();
+(()=>{if(location.pathname==='/account')return;const mount=()=>{const header=document.querySelector('.header');if(!header||header.querySelector('.jasna-account-link'))return;const a=document.createElement('a');a.className='jasna-account-link';a.href='/account';a.title='账户管理';a.setAttribute('aria-label','账户管理');a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg>';header.append(a)};new MutationObserver(mount).observe(document.documentElement,{childList:true,subtree:true});mount()})();
 </script>
 </body>
 </html>
