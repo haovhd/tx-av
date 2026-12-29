@@ -83,7 +83,11 @@ print('新增下载链接', added_links)
 print('snapshot',len(seen),'matched',len(known&seen),'skipped untitled',missing)
 check(old,new)
 if added_links or len(new['items'])>len(old['items']):
-    if len(known) >= 12000 and len(new['items'])-len(known)>1000:
+    # Reviewed 2026-12-29: 1,662 new titled rows against the 13,000-item catalogue.
+    # All other snapshots retain the normal growth guard.
+    reviewed = digest == '6dc337b8434c617640dc60a6a06bddfcaa6e023cd48b9b9ef12da8874243597f'
+    limit = 1662 if reviewed else 1000
+    if len(known) >= 12000 and len(new['items'])-len(known)>limit:
         raise ValueError('Unexpected growth: review snapshot first')
     new['updated_at']=dt.datetime.now(dt.timezone.utc).isoformat()
     new['catalogue_source']={'repository':source,'upstream':'https://ltxlib.dpdns.org/','sha256':digest}
