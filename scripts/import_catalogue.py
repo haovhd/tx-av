@@ -1,4 +1,4 @@
-"""Import checked catalogue metadata and download links, without artwork."""
+"""Import checked catalogue metadata and download links, including artwork URLs."""
 import csv, datetime as dt, hashlib, io, json, os, re, sys
 from pathlib import Path
 from check_catalog import check
@@ -66,7 +66,28 @@ by_code = {item['code'].strip().upper(): item for item in new['items']}
 added_links = 0
 added_urls = 0
 
+added_images = {'cover': 0, 'shot': 0}
+
+
+def fill_images(item, row):
+    from urllib.parse import quote, urlsplit
+    for field, size in [('cover', 'w=360&h=500'), ('shot', 'w=900')]:
+        if (item.get(field) or '').strip():
+            continue
+        url = (row.get(field) or '').strip()
+        if len(url) > 2048 or not re.fullmatch(r'https://[a-zA-Z0-9.-]+/[^\s<>"\x00-\x1f\x7f\\]+', url):
+            continue
+        host = urlsplit(url).hostname
+        if host in ('cf.javfree.me', 'javfree.me', 'pics.dmm.co.jp') or re.fullmatch(r'c[0-5]\.jdbstatic\.com', host):
+            url = '/api/img?' + size + '&u=' + quote(url, safe='')
+        elif not re.fullmatch(r'(?:awsimgsrc\.dmm\.(?:com|co\.jp)|image\.mgstage\.com|dl\.getchu\.com|pic\.duga\.jp|storage\d+\.contents\.fc2\.com|img\d*\.javstore\.net|img\d+\.pixhost\.to)', host):
+            continue
+        item[field] = url
+        added_images[field] += 1
+
+
 def fill_url(item, row):
+    fill_images(item, row)
     if (item.get('url') or '').strip():
         return 0
     match = re.fullmatch(r'https://(?:www\.)?javdb\.com(/v/[A-Za-z0-9]+)/?(?:[?#].*)?', (row.get('url') or '').strip(), re.I)
@@ -92,11 +113,12 @@ for row in csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))):
     new['items'].append(dict(code=code,title=title or zh,title_zh=zh or title,actors=[text(x) for x in row['actors'].split('|') if text(x)],date=text(row['date']),maker=text(row['maker']),director=text(row['director']),added_at=added_ms,score=score,rawScore=score,votes=votes,genres=[],series='',url='',shot='',cover='',subtitle='',link='',links=[],linkType='',pending_links=[],pending=True,linkPending=True,waiting=False,missing=False,comments=0,likers=0,lists=0,people=0,size=0,_source=source))
     added_urls += fill_url(new['items'][-1], row)
     added_links += append_links(new['items'][-1], row['links'])
+print('新增封面地址', added_images['cover'], '新增预览图地址', added_images['shot'])
 print('新增 JavDB 详情地址', added_urls)
 print('新增下载链接', added_links)
 print('snapshot',len(seen),'matched',len(known&seen),'skipped untitled',missing)
 check(old,new)
-if added_urls or added_links or len(new['items'])>len(old['items']):
+if any(added_images.values()) or added_urls or added_links or len(new['items'])>len(old['items']):
     new['updated_at']=dt.datetime.now(dt.timezone.utc).isoformat()
     new['catalogue_source']={'repository':source,'upstream':'https://ltxlib.dpdns.org/','sha256':digest}
     tmp=path.with_suffix('.json.tmp')
