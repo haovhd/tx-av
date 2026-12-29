@@ -21,7 +21,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/import_catalogue.py | tee -a "$GITHUB_STEP_SUMMARY"
-          python3 scripts/check_catalog.py >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/check_catalog.py >/dev/null
+          echo "✅ 二次校验通过" >> "$GITHUB_STEP_SUMMARY"
       - name: 只提交有变化的主数据库
         run: |
           set -eu
