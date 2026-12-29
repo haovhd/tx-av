@@ -26,14 +26,15 @@ def set_links(row,links):
 
 DAYS=(1,3,7,15)
 TRANSIENT={'request_failed','http_408','http_500','http_502','http_503','http_504'}
-STOP={'missing_cookie':'登录配置无效','http_401':'登录授权失败','challenge':'站点要求验证','rate_limited':'站点限流'}
+STOP={'login_required':'需要重新登录','missing_cookie':'登录配置无效','http_401':'登录授权失败','challenge':'站点要求验证','rate_limited':'站点限流'}
 
 def select(rows,limit,start,codes,now):
-    missing=[(i,r) for i,r in enumerate(rows) if not has_link(r)]
+    from cookie_probe import detail_path
+    missing=[(i,r) for i,r in enumerate(rows) if not has_link(r) or not detail_path(r.get('url'))]
     if codes:
         lookup={r['code'].strip().upper():r for _,r in missing}
         return [lookup[c] for c in codes if c in lookup][:limit],0
-    due=[(i,r) for i,r in missing if r.get('_backfill',{}).get('next',0)<=now]
+    due=[(i,r) for i,r in missing if (r.get('_backfill',{}).get('next',0)<=now or (r.get('_backfill',{}).get('result')=='no_match' and not r['_backfill'].get('verified')))]
     due.sort(key=lambda pair:added_key(pair[1],pair[0]),reverse=True)
     pool=due[start:]
     n=min(len(pool),limit)
@@ -44,14 +45,14 @@ def select(rows,limit,start,codes,now):
 
 def record(row,result,now):
     prev=row.get('_backfill',{})
-    misses=prev.get('misses',0)
+    misses=0 if prev.get('result')=='no_match' and not prev.get('verified') else prev.get('misses',0)
     wait=0
     if result in ('no_match','empty'):
         misses+=1
         wait=DAYS[min(misses,4)-1]*86400
     elif result=='filled':
         misses=0
-    row['_backfill']=dict(last=now,count=prev.get('count',0)+1,result=result,misses=misses,next=now+wait)
+    row['_backfill']=dict(verified=True,last=now,count=prev.get('count',0)+1,result=result,misses=misses,next=now+wait)
 
 def checkpoint(db,changed,publish,end):
     import subprocess
@@ -93,7 +94,7 @@ def main():
     from cookie_probe import probe_code
     before=sum(map(has_link,rows))
     stats=collections.Counter()
-    saved=processed=0
+    saved=processed=urls_saved=streak=0
     batches=[]
     stop=''
     print(f'selected={len(targets)} cooling={cooling} dry_run={a.dry_run}',flush=True)
@@ -105,15 +106,22 @@ def main():
                 for attempt in range(3):
                     if i>1 or attempt:pause()
                     if attempt:stats['retry']+=1
-                    try:r=probe_code(code)
+                    try:r=probe_code(code,row.get('url'))
                     except OSError:r={'status':'error','category':'request_failed'}
                     if r.get('category') not in TRANSIENT:break
             category=r.get('category','unknown')
             if r.get('status')=='no_match':result='no_match'
-            elif r.get('status')=='ok':result='filled' if set_links(row,r.get('links',[])) else 'empty'
+            elif r.get('status')=='ok':
+                if r['url']!=row.get('url'):
+                    row['url']=r['url']
+                    stats['urls']+=1
+                if has_link(row):result='url_only'
+                else:result='filled' if set_links(row,r.get('links',[])) else 'empty'
             else:
                 result='error'
                 stop=STOP.get(category,'')
+            streak=streak+1 if result=='error' else 0
+            if streak>=5 and not stop:stop='连续 5 条异常，已暂停，请检查搜索或登录状态'
             stats[result]+=1
             processed=i
             record(row,category if result=='error' else result,int(time.time()))
@@ -121,6 +129,7 @@ def main():
             if not a.dry_run and (stop or i==len(targets) or (a.publish_batches and i%20==0)):
                 delta=stats['filled']-saved
                 checkpoint(db,delta,a.publish_batches,i)
+                urls_saved=stats['urls']
                 saved=stats['filled']
                 batches.append((i,delta))
             if stop:break
@@ -132,6 +141,7 @@ def main():
         lines=['## 磁力补链统计',stop or mode,'','|项目|数量|','|---|---:|',
                f'|已处理 / 选中|{processed} / {len(targets)}|',f'|冷却跳过|{cooling}|',
                f"|可补齐 / 已保存|{stats['filled']} / {saved}|",f"|补齐率|{stats['filled']/max(processed,1):.1%}|",
+               f"|详情地址更新 / 已保存|{stats['urls']} / {urls_saved}|",f"|仅补详情地址|{stats['url_only']}|",
                f"|匹配但无链接|{stats['empty']}|",f"|未匹配|{stats['no_match']}|",f"|异常 / 重试|{stats['error']} / {stats['retry']}|",
                f'|全库有链接 / 总数|{linked} / {total}|',f'|缺链 / 覆盖率|{total-linked} / {linked/max(total,1):.2%}|',
                f'|耗时|{elapsed//60} 分 {elapsed%60} 秒|']

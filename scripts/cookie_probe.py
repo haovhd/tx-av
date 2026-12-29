@@ -38,25 +38,55 @@ def ltx_links(detail):
   else:name=decoded
   if re.search(r'LTX',name,re.I):found.append(link)
  return list(dict.fromkeys(found))
-def probe_code(code):
- code=code.upper()
- if not re.fullmatch(r'[A-Z0-9-]{3,32}',code):return {'status':'error','category':'invalid_code'}
- try:cook=normalize_cookie(os.environ.get('JAVDB_COOKIE',''))
- except ValueError:return {'status':'error','category':'missing_cookie'}
- try:
-  home=get('/',cook)
-  if re.search(r'Just a moment|Attention Required',home,re.I):return {'status':'error','category':'challenge'}
-  search=get('/search?q='+urllib.parse.quote(code),cook);ids=[]
-  for m in re.finditer(r'href=["\'](/v/[A-Za-z0-9]+)["\']',search,re.I):
-   if re.search(r'(?<![A-Z0-9])'+re.escape(code)+r'(?![A-Z0-9])',visible(search[max(0,m.start()-1800):m.end()+6000]),re.I) and m.group(1) not in ids:ids.append(m.group(1))
-  if not ids:return {'status':'no_match'}
-  for vid in ids:
-   detail=get(vid,cook);h=re.search(r'<h2[^>]*class=["\'][^"\']*title[^"\']*["\'][^>]*>(.*?)</h2>',detail,re.I|re.S)
-   if not h or not re.search(r'(?<![A-Z0-9])'+re.escape(code)+r'(?![A-Z0-9])',visible(h.group(1)),re.I):continue
-   links=ltx_links(detail);return {'status':'ok','magnets':len(links),'links':links}
-  return {'status':'error','category':'detail_mismatch'}
- except urllib.error.HTTPError as e:return {'status':'error','category':'rate_limited' if e.code==429 else 'challenge' if e.code==403 else 'http_'+str(e.code)}
- except Exception:return {'status':'error','category':'request_failed'}
+def detail_path(url):
+    m=re.fullmatch(r'https://(?:www\.)?javdb\.com(/v/[a-zA-Z0-9]+)/?(?:[?#].*)?',str(url or '').strip(),re.I)
+    return m[1] if m else None
+
+class PageError(Exception):pass
+
+def checked_page(path,cook):
+    page=get(path,cook)
+    if re.search(r'Just a moment|Attention Required|cf-chl-',page,re.I):raise PageError('challenge')
+    if re.search(r'''<input[^>]+type=["']password["']|<title[^>]*>\s*(?:登入|登录|Log in|Sign in)|请先登录|請先登入''',page,re.I):raise PageError('login_required')
+    return page
+
+def probe_code(code,url=''):
+    code=code.upper()
+    if not re.fullmatch(r'[A-Z0-9-]{3,32}',code):return {'status':'error','category':'invalid_code'}
+    try:cook=normalize_cookie(os.environ.get('JAVDB_COOKIE',''))
+    except ValueError:return {'status':'error','category':'missing_cookie'}
+    exact=re.compile(r'(?<![A-Z0-9-])'+re.escape(code)+r'(?![A-Z0-9-])',re.I)
+    def inspect(path):
+        page=checked_page(path,cook)
+        h=re.search(r'''<h2[^>]*class=["'][^"']*title[^"']*["'][^>]*>(.*?)</h2>''',page,re.I|re.S)
+        if not h:raise PageError('detail_layout')
+        title=visible(h[1]).strip()
+        if not exact.match(title):return None
+        links=ltx_links(page)
+        return dict(status='ok',url=BASE+path,links=links,magnets=len(links))
+    try:
+        known=detail_path(url)
+        if known:
+            try:
+                hit=inspect(known)
+                if hit:return hit
+            except urllib.error.HTTPError as e:
+                if e.code not in (404,410):raise
+        search=checked_page('/search?q='+urllib.parse.quote(code),cook)
+        ids=[]
+        for m in re.finditer(r'''<a\b[^>]*?\bhref\s*=\s*["'](?:https://javdb\.com)?(/v/[a-z0-9]+)\/?(?:[?#][^"']*)?["'][^>]*>(.*?)</a>''',search,re.I|re.S):
+            if exact.search(visible(m[2])) and m[1] not in ids:ids.append(m[1])
+        if not ids:
+            if not known and re.search(r'沒有找到|没有找到|找不到相關|找不到相关|無搜尋結果|没有搜索结果|No results found',visible(search),re.I):return dict(status='no_match')
+            raise PageError('search_unconfirmed')
+        for path in ids[:3]:
+            if path==known:continue
+            hit=inspect(path)
+            if hit:return hit
+        raise PageError('detail_mismatch')
+    except PageError as e:return dict(status='error',category=str(e))
+    except urllib.error.HTTPError as e:return {'status':'error','category':'rate_limited' if e.code==429 else 'challenge' if e.code==403 else 'http_'+str(e.code)}
+    except Exception:return {'status':'error','category':'request_failed'}
 def main():
  r=probe_code(sys.argv[1] if len(sys.argv)>1 else 'MIDE-345')
  if r['status']=='ok':print('search_exact=1 detail_exact=True ltx_links=%d'%r['magnets']);return 0
