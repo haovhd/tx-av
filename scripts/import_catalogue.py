@@ -64,12 +64,24 @@ def append_links(item, raw_links):
 
 by_code = {item['code'].strip().upper(): item for item in new['items']}
 added_links = 0
+added_urls = 0
+
+def fill_url(item, row):
+    if (item.get('url') or '').strip():
+        return 0
+    match = re.fullmatch(r'https://(?:www\.)?javdb\.com(/v/[A-Za-z0-9]+)/?(?:[?#].*)?', (row.get('url') or '').strip(), re.I)
+    if not match:
+        return 0
+    item['url'] = 'https://javdb.com' + match[1]
+    return 1
+
 def text(s):return ' '.join(s.replace('<','＜').replace('>','＞').split())
 for row in csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))):
     code=row['code'].strip().upper()
     if not re.fullmatch('[A-Z0-9-]{2,32}',code) or code in seen:raise ValueError('Invalid or duplicate code')
     seen.add(code)
     if code in known:
+        added_urls += fill_url(by_code[code], row)
         added_links += append_links(by_code[code], row['links'])
         continue
     title,zh=text(row['title']),text(row['title_zh'])
@@ -78,11 +90,13 @@ for row in csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))):
     if not 0<=score<=5 or votes<0:raise ValueError('Invalid rating')
     added_ms=int(dt.datetime.strptime(row['added_at'],'%Y-%m-%d').replace(tzinfo=dt.timezone.utc).timestamp()*1000) if row['added_at'] else 0
     new['items'].append(dict(code=code,title=title or zh,title_zh=zh or title,actors=[text(x) for x in row['actors'].split('|') if text(x)],date=text(row['date']),maker=text(row['maker']),director=text(row['director']),added_at=added_ms,score=score,rawScore=score,votes=votes,genres=[],series='',url='',shot='',cover='',subtitle='',link='',links=[],linkType='',pending_links=[],pending=True,linkPending=True,waiting=False,missing=False,comments=0,likers=0,lists=0,people=0,size=0,_source=source))
+    added_urls += fill_url(new['items'][-1], row)
     added_links += append_links(new['items'][-1], row['links'])
+print('新增 JavDB 详情地址', added_urls)
 print('新增下载链接', added_links)
 print('snapshot',len(seen),'matched',len(known&seen),'skipped untitled',missing)
 check(old,new)
-if added_links or len(new['items'])>len(old['items']):
+if added_urls or added_links or len(new['items'])>len(old['items']):
     new['updated_at']=dt.datetime.now(dt.timezone.utc).isoformat()
     new['catalogue_source']={'repository':source,'upstream':'https://ltxlib.dpdns.org/','sha256':digest}
     tmp=path.with_suffix('.json.tmp')
