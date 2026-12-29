@@ -58,6 +58,8 @@ jobs:
         if: steps.guard.outputs.skipped != 'true'
         id: crawl
         continue-on-error: true
+        env:
+          JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
         run: |
           set -o pipefail
           python scripts/sync_javdb.py --max-add 20 2>&1 | tee /tmp/sync.log

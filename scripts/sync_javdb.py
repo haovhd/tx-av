@@ -30,10 +30,14 @@ def log(*a):
 
 def curl(url, timeout=45):
     try:
+        cookie=os.environ.get('JAVDB_COOKIE','').strip()
+        cookie=re.sub(r'(?i)^cookie\s*:\s*','',cookie).strip('"\'')
+        headers=["-H", "Accept-Language: zh-CN,zh;q=0.9",
+                 "-H", "Accept: text/html,application/xhtml+xml,*/*;q=0.8"]
+        if cookie:headers += ["-H", "Cookie: " + cookie]
         out = subprocess.run(
             ["curl", "-sL", "--max-time", str(timeout), "-A", UA,
-             "-H", "Accept-Language: zh-CN,zh;q=0.9",
-             "-H", "Accept: text/html,application/xhtml+xml,*/*;q=0.8", url],
+             *headers, url],
             capture_output=True, timeout=timeout + 15)
         return out.stdout.decode("utf-8", "ignore")
     except Exception as e:
@@ -224,6 +228,50 @@ def parse_detail(html, url):
     }
 
 
+def incomplete(item):
+    title=(item.get("title") or "").strip()
+    code=(item.get("code") or "").strip()
+    return (not title or title.casefold()==code.casefold()
+            or not item.get("actors") or not item.get("cover"))
+
+
+def merge_missing(dst, src):
+    """只填空字段，不覆盖目录、用户或补链任务已有的数据。"""
+    changed=[]
+    for key in ("title","title_zh","date","maker","director","series",
+                "cover","shot","subtitle","url"):
+        current=dst.get(key)
+        if key in ("title","title_zh") and str(current or '').strip().casefold()==str(dst.get("code") or '').strip().casefold():
+            current=''
+        if not current and src.get(key):
+            dst[key]=src[key];changed.append(key)
+    for key in ("actors","genres"):
+        if not dst.get(key) and src.get(key):
+            dst[key]=src[key];changed.append(key)
+    for key in ("score","rawScore","votes"):
+        if not dst.get(key) and src.get(key):
+            dst[key]=src[key];changed.append(key)
+    return changed
+
+
+def detail_for_code(code, hint=''):
+    """核对现有详情地址；没有 JavDB 地址时按番号精确搜索。"""
+    import urllib.parse
+    path=''
+    m=re.fullmatch(r'https://(?:www\.)?javdb(?:570)?\.com(/v/[A-Za-z0-9]+).*',hint or '',re.I)
+    if m:path=m.group(1)
+    if not path:
+        search,base=fetch('/search?q='+urllib.parse.quote(code))
+        exact=re.compile(r'(?<![A-Z0-9-])'+re.escape(code)+r'(?![A-Z0-9-])',re.I)
+        for match in re.finditer(r'href=["\'](/v/[A-Za-z0-9]+)["\']',search,re.I):
+            nearby=clean(search[max(0,match.start()-1200):match.end()+2500])
+            if exact.search(nearby):path=match.group(1);break
+    if not path:return None
+    html,base=fetch(path)
+    item=parse_detail(html,(base or BASES[0])+path)
+    return item if item and item['code'].upper()==code.upper() else None
+
+
 def candidate_ids():
     """首页最新上架 + 分类页"""
     ids = []
@@ -244,6 +292,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--max-add", type=int, default=20)
     ap.add_argument("--backfill", type=int, default=15)
+    ap.add_argument("--metadata-backfill", type=int, default=10)
     args = ap.parse_args()
 
     if not os.path.exists(DATA):
@@ -252,7 +301,7 @@ def main():
 
     data = json.load(open(DATA, encoding="utf-8"))
     items = data.get("items") or []
-    known = {(it.get("code") or "").upper() for it in items}
+    known = {(it.get("code") or "").upper():it for it in items}
     log("现有作品:", len(items))
 
     ids = candidate_ids()
@@ -275,6 +324,7 @@ def main():
         return 0
 
     added = []
+    enriched = 0
     for vid in ids:
         if len(added) >= args.max_add:
             break
@@ -282,12 +332,36 @@ def main():
         it = parse_detail(html, (base or BASES[0]) + "/v/" + vid)
         if not it:
             continue
-        if it["code"].upper() in known:
+        old=known.get(it["code"].upper())
+        if old is not None:
+            fields=merge_missing(old,it)
+            if fields:
+                enriched += 1
+                log("   补资料 %-12s %s" % (it["code"], ",".join(fields)))
             continue
-        known.add(it["code"].upper())
+        if not it.get("title") or not it.get("cover"):
+            log("   跳过资料不完整的新记录:",it.get("code") or vid)
+            continue
+        known[it["code"].upper()]=it
         added.append(it)
         log("  + %-12s %s  %s" % (it["code"], it["date"], it["title"][:34]))
         time.sleep(0.3)
+
+    metadata_checked=0
+    sparse=[x for x in items if incomplete(x)]
+    sparse.sort(key=lambda x:x.get("added_at") or 0,reverse=True)
+    for old in sparse[:args.metadata_backfill]:
+        code=(old.get("code") or "").upper()
+        if not code:continue
+        fresh=detail_for_code(code,old.get("url") or "")
+        metadata_checked += 1
+        if fresh:
+            fields=merge_missing(old,fresh)
+            if fields:
+                enriched += 1
+                log("   补资料 %-12s %s" % (code, ",".join(fields)))
+        time.sleep(0.5)
+    log("资料补查:",metadata_checked," 补齐记录:",enriched)
 
     # 补录：给缺少字幕信息的记录查一次（记录已查过的，逐批覆盖）
     shot_fixed = 0
@@ -346,8 +420,8 @@ def main():
         if added:
             log("样例:", json.dumps(added[0], ensure_ascii=False)[:400])
         return 0
-    if not added and filled == 0 and shot_fixed == 0:
-        log("SYNC_STATUS=ok candidates=%d added=0 filled=0" % len(ids))
+    if not added and enriched == 0 and filled == 0 and shot_fixed == 0:
+        log("SYNC_STATUS=ok candidates=%d added=0 enriched=0 filled=0" % len(ids))
         return 0
 
     data["items"] = added + items
@@ -359,7 +433,7 @@ def main():
     json.dump(data, open(DATA, "w", encoding="utf-8"),
               ensure_ascii=False, separators=(",", ":"))
     log("已写入，总条数:", len(data["items"]))
-    log("SYNC_STATUS=ok candidates=%d added=%d filled=%d" % (len(ids), len(added), filled))
+    log("SYNC_STATUS=ok candidates=%d added=%d enriched=%d filled=%d" % (len(ids), len(added), enriched, filled))
     return 0
 
 
