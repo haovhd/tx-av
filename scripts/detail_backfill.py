@@ -2,11 +2,25 @@
 import csv,hashlib,io,json,os,random,re,subprocess,sys,time
 from pathlib import Path
 from urllib.request import urlopen
+from urllib.parse import urlsplit
 from cookie_probe import detail_path,probe_code
 from link_backfill import CODE_RE,added_key
 
 DATA=Path('data/movies.json')
 STATE=Path('data/detail-progress.json')
+
+def detail_url(value):
+    url=str(value or '').strip()
+    try:
+        parsed=urlsplit(url)
+        safe_port=parsed.port in (None,443)
+    except ValueError:
+        return ''
+    if (len(url)>2048 or parsed.scheme!='https' or not parsed.hostname
+            or parsed.username or parsed.password or not safe_port
+            or re.search(r'[\x00-\x20<>"\\]',url)):
+        return ''
+    return url
 
 def snapshot():
     def fetch(name,limit):
@@ -21,12 +35,12 @@ def snapshot():
     for row in csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))):
         code=row['code'].strip().upper()
         if code in result:raise ValueError('duplicate upstream code')
-        result[code]=detail_path(row['url'])
+        result[code]=detail_url(row['url'])
     return result
 
 def candidate(row,index):
     upstream=index.get(row['code'].strip().upper())
-    if upstream:return 'https://javdb.com'+upstream
+    if upstream:return upstream
     legacy=re.fullmatch(r'https?://(?:www\.)?javdb570\.com(/v/[A-Za-z0-9]+)/?(?:[?#].*)?',row.get('url') or '',re.I)
     return 'https://javdb.com'+legacy[1] if legacy else ''
 
@@ -54,7 +68,7 @@ def publish_checkpoint():
     raise RuntimeError('could not publish checkpoint')
 
 def detail_stats(total,before,saved,batch=None):
-    text=f'总数 {total}；有 JavDB 详情地址 {total-before+saved}；缺 JavDB 详情地址 {before-saved}'
+    text=f'总数 {total}；有上游详情地址 {total-before+saved}；缺上游详情地址 {before-saved}'
     if batch is not None:text+=f'；本批补齐 {batch}'
     return text+f'；本轮已保存 {saved}'
 
@@ -65,12 +79,12 @@ def main():
     db=json.loads(DATA.read_bytes()); rows=db['items']
     state=json.loads(STATE.read_bytes()) if STATE.exists() else {}
     now=int(time.time());index=snapshot()
-    before=sum(not detail_path(row.get('url')) for row in rows)
+    before=sum(not detail_url(row.get('url')) for row in rows)
     print(detail_stats(len(rows),before,0),flush=True)
     todo=[]
     for i,row in enumerate(rows):
         code=row['code'].strip().upper()
-        if detail_path(row.get('url')) or not CODE_RE.fullmatch(code):continue
+        if detail_url(row.get('url')) or not CODE_RE.fullmatch(code):continue
         hint=candidate(row,index)
         if state.get(code,0)>now:continue
         todo.append((not bool(hint),added_key(row,i),code,hint,row))
@@ -79,9 +93,12 @@ def main():
     try:
         for _,_,code,hint,row in sorted(todo,key=lambda entry:entry[1],reverse=True)[:limit]:
             if done:time.sleep(random.uniform(5,8) if hint else random.uniform(8,12))
-            res=probe_code(code,hint)
+            if hint and not detail_path(hint):
+                res={'status':'ok','url':hint,'source':'upstream'}
+            else:
+                res=probe_code(code,hint)
             status=res.get('status');cat=res.get('category','unknown')
-            if status=='ok' and detail_path(res.get('url')):
+            if status=='ok' and detail_url(res.get('url')):
                 row['url']=res['url'];state.pop(code,None);found+=1;streak=0
             elif status=='no_match':
                 miss+=1;streak=0;state[code]=int(time.time())+7*86400
