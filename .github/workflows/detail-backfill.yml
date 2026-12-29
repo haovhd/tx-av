@@ -1,0 +1,39 @@
+name: 历史影片详情地址补齐
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 本次最多检查条数（1-200）
+        default: '200'
+        type: string
+        required: true
+      dry_run:
+        description: 只检查不保存
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: ltx-sync
+  cancel-in-progress: false
+jobs:
+  details:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 核对番号并每 20 条保存详情地址
+        env:
+          DETAIL_LIMIT: ${{ inputs.limit }}
+          DETAIL_DRY: ${{ inputs.dry_run }}
+          JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python scripts/detail_backfill.py
