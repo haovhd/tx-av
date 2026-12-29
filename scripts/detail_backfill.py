@@ -56,7 +56,7 @@ def main():
     if todo and not os.getenv('JAVDB_COOKIE'):raise ValueError('未配置 JAVDB_COOKIE')
     done=found=miss=errors=streak=saved=0;stop=''
     try:
-        for _,_,code,hint,row in sorted(todo)[:limit]:
+        for _,_,code,hint,row in sorted(todo,key=lambda entry:entry[1],reverse=True)[:limit]:
             if done:time.sleep(random.uniform(5,8) if hint else random.uniform(8,12))
             res=probe_code(code,hint)
             status=res.get('status');cat=res.get('category','unknown')
