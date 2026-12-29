@@ -1,3 +1,4 @@
+PASS 1 完整资料
 <!doctype html>
 <html lang="zh-CN">
 <head>
@@ -60,7 +61,8 @@ async function txReadLibrary(){
   const items=db.items.slice(),byCode=new Map(items.map((x,i)=>[x.code.toUpperCase(),i]));
   for(const {code,link,created_at} of extra){
    if(!/^(ed2k:\/\/|magnet:\?)/i.test(link))continue;
-   if(!byCode.has(code)){byCode.set(code,items.length);items.push({code,title:code,title_zh:code,added_at:Date.parse(created_at),actors:[],genres:[],links:[],score:0,votes:0,date:'',maker:'',cover:'',size:0,pending:true})}
+   // 额外链接只合并到正式目录已有影片。未知番号不能生成只有番号的空白卡片。
+   if(!byCode.has(code))continue;
    const i=byCode.get(code),row=items[i];const links=[...new Set([row.link,...(row.links||[]),link].filter(Boolean))];
    items[i]={...row,links,link:links[0],linkPending:false,linkType:row.linkType||(links[0].startsWith('ed2k:')?'ed2k':'magnet')};
   }
