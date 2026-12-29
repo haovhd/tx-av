@@ -1,6 +1,4 @@
 {
-#  "DETAIL_AUTO_RUN": true,
   "DETAIL_AUTO_RUN": false,
-#  "MAGNET_AUTO_RUN": false
   "MAGNET_AUTO_RUN": true
 }
