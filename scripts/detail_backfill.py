@@ -34,7 +34,7 @@ def save(db,state,count):
     def git(*args):subprocess.run(['git',*args],check=True)
     for file,obj in [(DATA,db),(STATE,state)]:
         file.write_text(json.dumps(obj,ensure_ascii=False,separators=(',',':')),encoding='utf8')
-    subprocess.run([sys.executable,'scripts/check_catalog.py'],check=True)
+    subprocess.run([sys.executable,'scripts/check_catalog.py'],check=True,stdout=subprocess.DEVNULL)
     git('add','--',str(DATA),str(STATE))
     git('commit','-m',f'chore: 历史详情地址检查进度 {count} 条','--',str(DATA),str(STATE))
     publish_checkpoint()
@@ -53,6 +53,11 @@ def publish_checkpoint():
         git('rebase','--onto','FETCH_HEAD','HEAD^')
     raise RuntimeError('could not publish checkpoint')
 
+def detail_stats(total,before,saved,batch=None):
+    text=f'总数 {total}；有 JavDB 详情地址 {total-before+saved}；缺 JavDB 详情地址 {before-saved}'
+    if batch is not None:text+=f'；本批补齐 {batch}'
+    return text+f'；本轮已保存 {saved}'
+
 def main():
     limit=int(os.getenv('DETAIL_LIMIT','200'))
     if not 1<=limit<=200:raise ValueError('limit 1-200')
@@ -60,6 +65,8 @@ def main():
     db=json.loads(DATA.read_bytes()); rows=db['items']
     state=json.loads(STATE.read_bytes()) if STATE.exists() else {}
     now=int(time.time());index=snapshot()
+    before=sum(not detail_path(row.get('url')) for row in rows)
+    print(detail_stats(len(rows),before,0),flush=True)
     todo=[]
     for i,row in enumerate(rows):
         code=row['code'].strip().upper()
@@ -85,10 +92,11 @@ def main():
                 state[code]=int(time.time())+3600
             done+=1
             print(done,code,status,flush=True)
-            if not dry and done%20==0:save(db,state,done);saved=found
-        if not dry and done%20:save(db,state,done);saved=found
+            if not dry and done%20==0:save(db,state,done);print(detail_stats(len(rows),before,found,found-saved),flush=True);saved=found
+        if not dry and done%20:save(db,state,done);print(detail_stats(len(rows),before,found,found-saved),flush=True);saved=found
     finally:
         report=f'## 历史影片详情地址\n\n可查 {len(todo)} · 已请求 {found+miss+errors} · 匹配 {found} · 已推送 {saved} · 未匹配 {miss} · 异常 {errors}\n\n'+('只读预览' if dry else '写入模式')
+        report+='\n\n'+detail_stats(len(rows),before,saved)
         if stop:report+=' · 停止原因：'+stop
         print(report)
         if os.getenv('GITHUB_STEP_SUMMARY'):
