@@ -31,7 +31,7 @@ jobs:
   backfill:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: 从 JavDB 精确抓取 LTX 链接并补齐空缺
+      - name: 补链并每 20 条校验推送（含尾批）
         env:
           JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
           BACKFILL_LIMIT: ${{ inputs.limit }}
@@ -50,16 +50,6 @@ jobs:
           set -euo pipefail
           args=(--limit "$BACKFILL_LIMIT" --start "$BACKFILL_START" --codes "$BACKFILL_CODES")
           if [ "$BACKFILL_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
-          python scripts/link_backfill.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: 校验目录
-        run: python scripts/check_catalog.py >> "$GITHUB_STEP_SUMMARY"
-      - name: 推送已补齐的影片库
-        if: ${{ !inputs.dry_run }}
-        run: |
-          set -euo pipefail
-          git add -- data/movies.json
-          if git diff --cached --quiet; then echo '没有缺链影片可补'; exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'chore: 补齐 JavDB LTX 下载链接'
-          git push origin HEAD:main
+          python scripts/link_backfill.py --publish-batches "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
