@@ -90,10 +90,18 @@ def fill_url(item, row):
     fill_images(item, row)
     if (item.get('url') or '').strip():
         return 0
-    match = re.fullmatch(r'https://(?:www\.)?javdb\.com(/v/[A-Za-z0-9]+)/?(?:[?#].*)?', (row.get('url') or '').strip(), re.I)
-    if not match:
+    from urllib.parse import urlsplit
+    url = (row.get('url') or '').strip()
+    try:
+        parsed = urlsplit(url)
+        safe_port = parsed.port in (None, 443)
+    except ValueError:
         return 0
-    item['url'] = 'https://javdb.com' + match[1]
+    if (len(url) > 2048 or parsed.scheme != 'https' or not parsed.hostname
+            or parsed.username or parsed.password or not safe_port
+            or re.search(r'[\x00-\x20<>"\\]', url)):
+        return 0
+    item['url'] = url
     return 1
 
 def text(s):return ' '.join(s.replace('<','＜').replace('>','＞').split())
@@ -114,7 +122,7 @@ for row in csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))):
     added_urls += fill_url(new['items'][-1], row)
     added_links += append_links(new['items'][-1], row['links'])
 print('新增封面地址', added_images['cover'], '新增预览图地址', added_images['shot'])
-print('新增 JavDB 详情地址', added_urls)
+print('新增上游详情地址', added_urls)
 print('新增下载链接', added_links)
 print('snapshot',len(seen),'matched',len(known&seen),'skipped untitled',missing)
 check(old,new)
