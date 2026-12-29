@@ -37,7 +37,21 @@ def save(db,state,count):
     subprocess.run([sys.executable,'scripts/check_catalog.py'],check=True)
     git('add','--',str(DATA),str(STATE))
     git('commit','-m',f'chore: 历史详情地址检查进度 {count} 条','--',str(DATA),str(STATE))
-    git('push','origin','HEAD:main')
+    publish_checkpoint()
+
+def publish_checkpoint():
+    # An operator can change the switch while this batch is running.
+    import subprocess
+    def git(*args):
+        return subprocess.check_output(['git',*args],text=True).strip()
+    for attempt in range(3):
+        if subprocess.run(['git','push','origin','HEAD:main']).returncode==0:return
+        git('fetch','--depth=2','origin','main')
+        if git('rev-parse','HEAD')==git('rev-parse','FETCH_HEAD'):return
+        if git('diff','--name-only','HEAD^','FETCH_HEAD')!='.github/scan-switches.json':
+            raise RuntimeError('main changed outside scan switches; refusing to overwrite')
+        git('rebase','--onto','FETCH_HEAD','HEAD^')
+    raise RuntimeError('could not publish checkpoint')
 
 def main():
     limit=int(os.getenv('DETAIL_LIMIT','200'))
@@ -79,5 +93,8 @@ def main():
         print(report)
         if os.getenv('GITHUB_STEP_SUMMARY'):
             with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:print(report,file=f)
-    return int(bool(stop or (errors and not found and not miss)))
+    failed=bool(stop or (errors and not found and not miss))
+    if not failed and not dry and len(todo)>done and os.getenv('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('more=true',file=f)
+    return int(failed)
 if __name__=='__main__':sys.exit(main())

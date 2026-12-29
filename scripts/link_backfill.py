@@ -85,12 +85,26 @@ def checkpoint(db,changed,publish,end):
     run(sys.executable,'scripts/check_catalog.py')
     run('git','add','--','data/movies.json')
     run('git','commit','-m',f'chore: 补链进度 {end} 条，新增 {changed} 条' if end else 'chore: 记录今日补链轮次','--','data/movies.json')
-    run('git','push','origin','HEAD:main')
+    publish_checkpoint()
 
 def pause(direct=False,retry=False):
     delay=random.uniform(*( (15,30) if retry else (5,8) if direct else (8,12) ))
     print(f'next_request_in={delay:.1f}s',flush=True)
     time.sleep(delay)
+
+def publish_checkpoint():
+    # An operator can change the switch while this batch is running.
+    import subprocess
+    def git(*args):
+        return subprocess.check_output(['git',*args],text=True).strip()
+    for attempt in range(3):
+        if subprocess.run(['git','push','origin','HEAD:main']).returncode==0:return
+        git('fetch','--depth=2','origin','main')
+        if git('rev-parse','HEAD')==git('rev-parse','FETCH_HEAD'):return
+        if git('diff','--name-only','HEAD^','FETCH_HEAD')!='.github/scan-switches.json':
+            raise RuntimeError('main changed outside scan switches; refusing to overwrite')
+        git('rebase','--onto','FETCH_HEAD','HEAD^')
+    raise RuntimeError('could not publish checkpoint')
 
 def main():
     import collections

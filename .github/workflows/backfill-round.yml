@@ -2,6 +2,7 @@ name: 单轮补链
 on:
   workflow_call:
     inputs:
+      detail: {type: boolean, required: true}
       round: {type: number, required: true}
       limit: {type: string, required: true}
       start: {type: string, required: true}
@@ -29,7 +30,7 @@ jobs:
       group: ltx-sync
       cancel-in-progress: false
     outputs:
-      more: ${{ steps.scan.outputs.more }}
+      more: ${{ steps.gate.outputs.enabled == 'true' && steps.scan.outputs.more || 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -39,10 +40,29 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: 补链并每 20 条校验推送（含尾批）
+      - name: 读取 main 最新总开关（首轮始终可手动执行）
+        id: gate
+        env:
+          SWITCH: ${{ inputs.detail && 'DETAIL_AUTO_RUN' || 'MAGNET_AUTO_RUN' }}
+        run: |
+          python - <<'PYTHON'
+          import json,os
+          key=os.environ['SWITCH']
+          with open('.github/scan-switches.json') as f:
+              enabled=json.load(f).get(key) is True
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              print('enabled='+str(enabled).lower(),file=f)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              print(key + ('：开启' if enabled else '：关闭，仅允许手动首轮'),file=f)
+          PYTHON
+      - name: 扫描并每 20 条校验推送（含尾批）
+        if: inputs.round == 1 || steps.gate.outputs.enabled == 'true' 
         id: scan
         env:
           JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+          DETAIL_MODE: ${{ inputs.detail }}
+          DETAIL_LIMIT: ${{ inputs.limit }}
+          DETAIL_DRY: ${{ inputs.dry_run }}
           BACKFILL_LIMIT: ${{ inputs.limit }}
           BACKFILL_START: ${{ inputs.start }}
           BACKFILL_CODES: ${{ inputs.codes }}
@@ -53,4 +73,8 @@ jobs:
           if [ "$BACKFILL_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          python scripts/link_backfill.py --publish-batches "${args[@]}"
+          if [ "$DETAIL_MODE" = true ]; then
+            python scripts/detail_backfill.py
+          else
+            python scripts/link_backfill.py --publish-batches "${args[@]}"
+          fi
