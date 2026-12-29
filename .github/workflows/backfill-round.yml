@@ -1,0 +1,56 @@
+name: 单轮补链
+on:
+  workflow_call:
+    inputs:
+      round: {type: number, required: true}
+      limit: {type: string, required: true}
+      start: {type: string, required: true}
+      codes: {type: string, required: false}
+      dry_run: {type: boolean, required: true}
+    secrets:
+      JAVDB_COOKIE: {required: true}
+    outputs:
+      more:
+        value: ${{ jobs.backfill.outputs.more }}
+permissions:
+  contents: write
+jobs:
+  rest:
+    if: inputs.round > 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 轮间休息 10 分钟（不持有目录写锁）
+        run: sleep 600
+  backfill:
+    needs: rest
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.round == 1 || needs.rest.result == 'success') }}
+    concurrency:
+      group: ltx-sync
+      cancel-in-progress: false
+    outputs:
+      more: ${{ steps.scan.outputs.more }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 补链并每 20 条校验推送（含尾批）
+        id: scan
+        env:
+          JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+          BACKFILL_LIMIT: ${{ inputs.limit }}
+          BACKFILL_START: ${{ inputs.start }}
+          BACKFILL_CODES: ${{ inputs.codes }}
+          BACKFILL_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--limit "$BACKFILL_LIMIT" --start "$BACKFILL_START" --codes "$BACKFILL_CODES")
+          if [ "$BACKFILL_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python scripts/link_backfill.py --publish-batches "${args[@]}"

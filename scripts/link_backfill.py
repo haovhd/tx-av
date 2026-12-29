@@ -37,19 +37,40 @@ def select(rows,limit,start,codes,now):
     due=[(i,r) for i,r in missing if (r.get('_backfill',{}).get('next',0)<=now or (r.get('_backfill',{}).get('result')=='no_match' and not r['_backfill'].get('verified')))]
     due.sort(key=lambda pair:added_key(pair[1],pair[0]),reverse=True)
     pool=due[start:]
-    n=min(len(pool),limit)
-    history=n//5
-    recent=pool[:n-history]
-    older=sorted(reversed(pool[n-history:]),key=lambda pair:pair[1].get('_backfill',{}).get('last',0))
-    return [r for _,r in recent+older[:history]],len(missing)-len(due)
+    groups=[[],[],[]]
+    for _,row in pool:
+        group=2 if has_link(row) else 0 if detail_path(row.get('url')) else 1
+        groups[group].append(row)
+    quotas=[limit-limit//5-limit//10,limit//5,limit//10]
+    sizes=[min(q,len(g)) for g,q in zip(groups,quotas)]
+    for i,g in enumerate(groups):
+        sizes[i]+=min(len(g)-sizes[i],limit-sum(sizes))
+    result=[]
+    for g,n in zip(groups,sizes):
+        recent=n-n//5
+        result.extend(g[:recent])
+        result.extend(sorted(reversed(g[recent:]),key=lambda r:r.get('_backfill',{}).get('last',0))[:n-recent])
+    return result,len(missing)-len(due)
+
+def quota(db,now):
+    day=time.strftime('%Y-%m-%d',time.gmtime(now+28800))
+    state=db.get('_scan_day',{})
+    return day,state.get('rounds',0) if state.get('date')==day else 0
+
+def inventory(rows,now):
+    from cookie_probe import detail_path
+    missing=sum(not detail_path(r.get('url')) for r in rows)
+    due=len(select(rows,len(rows),0,[],now)[0])
+    return due,missing,sum(not r.get('cover') for r in rows),sum(not r.get('shot') for r in rows)
 
 def record(row,result,now):
     prev=row.get('_backfill',{})
     misses=0 if prev.get('result')=='no_match' and not prev.get('verified') else prev.get('misses',0)
     wait=0
     if result in ('no_match','empty'):
-        misses+=1
-        wait=DAYS[min(misses,4)-1]*86400
+        misses=misses+1 if prev.get('result')==result else 1
+        days=(7,)*4 if has_link(row) else (3,7,15,30) if result=='no_match' else DAYS
+        wait=days[min(misses,4)-1]*86400
     elif result=='filled':
         misses=0
     row['_backfill']=dict(verified=True,last=now,count=prev.get('count',0)+1,result=result,misses=misses,next=now+wait)
@@ -63,11 +84,11 @@ def checkpoint(db,changed,publish,end):
     def run(*cmd):subprocess.run(cmd,cwd=ROOT,check=True)
     run(sys.executable,'scripts/check_catalog.py')
     run('git','add','--','data/movies.json')
-    run('git','commit','-m',f'chore: 补链进度 {end} 条，新增 {changed} 条','--','data/movies.json')
+    run('git','commit','-m',f'chore: 补链进度 {end} 条，新增 {changed} 条' if end else 'chore: 记录今日补链轮次','--','data/movies.json')
     run('git','push','origin','HEAD:main')
 
-def pause():
-    delay=random.uniform(MIN_DELAY,MAX_DELAY)
+def pause(direct=False,retry=False):
+    delay=random.uniform(*( (15,30) if retry else (5,8) if direct else (8,12) ))
     print(f'next_request_in={delay:.1f}s',flush=True)
     time.sleep(delay)
 
@@ -88,10 +109,36 @@ def main():
     if not isinstance(rows,list):raise ValueError('catalog items invalid')
     codes=list(dict.fromkeys(x.strip().upper() for x in a.codes.split(',') if x.strip()))
     targets,cooling=select(rows,a.limit,a.start,codes,time.time())
+    due,missing_urls,covers,shots=inventory(rows,time.time())
+    day,used=quota(db,time.time())
+    print(f'missing={due} 今日已运行 {used} 轮，预计 {(due+a.limit-1)//a.limit} 轮')
+    def notice(message):
+        print(message)
+        if os.getenv('GITHUB_STEP_SUMMARY'):
+            with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf8') as f:print(message,file=f)
+    if not targets or (used>=20 and not a.dry_run):
+        notice('无符合条件的影片' if not targets else '北京时间今日已达 20 轮上限')
+        return 0
     if targets and not os.environ.get('JAVDB_COOKIE'):
         print('::error::缺少 JAVDB_COOKIE，已停止');return 2
     sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
-    from cookie_probe import probe_code
+    from cookie_probe import probe_code,detail_path,checked_page,normalize_cookie,PageError
+    import urllib.error
+    try:
+        home=checked_page('/',normalize_cookie(os.environ['JAVDB_COOKIE']))
+        if not re.search(r'logout|sign_out|登出|退出登录|退出登入|/users/edit',home,re.I):
+            raise PageError('login_unconfirmed')
+        sample=next((r for r in rows if detail_path(r.get('url')) and CODE_RE.fullmatch(r['code'])),None)
+        if sample and any(not detail_path(r.get('url')) for r in targets):
+            pause()
+            if probe_code(sample['code']).get('status')!='ok':raise PageError('search_unconfirmed')
+    except (OSError,ValueError,PageError):
+        notice('登录或搜索预检未通过，未修改影片记录。请检查登录、站点响应及搜索结果。')
+        return 1
+    if not a.dry_run:
+        db['_scan_day']={'date':day,'rounds':used+1}
+        if a.publish_batches:checkpoint(db,0,True,0)
+
     before=sum(map(has_link,rows))
     stats=collections.Counter()
     saved=processed=urls_saved=streak=0
@@ -104,7 +151,7 @@ def main():
             r={'status':'error','category':'invalid_code'}
             if CODE_RE.fullmatch(code):
                 for attempt in range(3):
-                    if i>1 or attempt:pause()
+                    pause(bool(detail_path(row.get('url'))),attempt>0)
                     if attempt:stats['retry']+=1
                     try:r=probe_code(code,row.get('url'))
                     except OSError:r={'status':'error','category':'request_failed'}
@@ -145,6 +192,10 @@ def main():
                f"|匹配但无链接|{stats['empty']}|",f"|未匹配|{stats['no_match']}|",f"|异常 / 重试|{stats['error']} / {stats['retry']}|",
                f'|全库有链接 / 总数|{linked} / {total}|',f'|缺链 / 覆盖率|{total-linked} / {linked/max(total,1):.2%}|',
                f'|耗时|{elapsed//60} 分 {elapsed%60} 秒|']
+        remaining,urls,cover,shot=inventory(rows,time.time())
+        lines.extend([f'|启动可查 / 预计轮数|{due} / {(due+a.limit-1)//a.limit}|',
+                      f'|缺详情 / 封面 / 预览|{urls} / {cover} / {shot}|',
+                      f'|剩余可查|{remaining}|',f'|今日轮次（北京）|{used+int(not a.dry_run)} / 20|'])
         if sys.exc_info()[0]:lines[1]='任务中断，请检查步骤日志'
         elif stats['error'] and stats['error']==processed and not stop:lines[1]='全部检查失败'
         if batches:
@@ -157,5 +208,8 @@ def main():
     if stats['error']:
         print(f"::warning::{stats['error']} 条检查异常")
         if stats['error']==processed:return 1
+    if (remaining and not a.dry_run and not codes and not a.start and used+1<20
+            and os.getenv('GITHUB_OUTPUT') and quota(db,time.time())[0]==day):
+        with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('more=true',file=f)
     return 0
 if __name__=='__main__':raise SystemExit(main())
