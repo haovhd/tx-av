@@ -3,17 +3,17 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: 单次最多检查多少条缺链接影片（1-100，优先最近入库）
+        description: 单次最多检查多少条缺链接影片（1-200，80% 最新、20% 历史）
         required: true
-        default: '100'
+        default: '200'
         type: string
       start:
-        description: 最近入库缺链列表的起始偏移
+        description: 可检查缺链列表的起始偏移
         required: true
         default: '0'
         type: string
       codes:
-        description: 可选，逗号分隔的指定番号；指定后只检查这些影片
+        description: 可选，逗号分隔的指定番号；只检查指定缺链影片，忽略冷却
         required: false
         default: ''
         type: string
@@ -52,4 +52,4 @@ jobs:
           if [ "$BACKFILL_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          python scripts/link_backfill.py --publish-batches "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          python scripts/link_backfill.py --publish-batches "${args[@]}"
