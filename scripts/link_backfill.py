@@ -94,40 +94,50 @@ def pause(direct=False,retry=False):
     time.sleep(delay)
 
 def publish_checkpoint():
-    # Preserve operator edits made while this batch was running. The local
-    # checkpoint is a derived catalogue update, so merge it field-by-field
-    # onto the newest remote catalogue instead of overwriting remote changes.
-    import subprocess
-    def git(*args):
-        return subprocess.check_output(['git',*args],text=True).strip()
-    def run(*args):
-        return subprocess.run(['git',*args],cwd=ROOT,check=False)
-    def merge_catalogue(base_ref, remote_ref):
-        base=json.loads(subprocess.check_output(['git','show',f'{base_ref}:data/movies.json'],text=True))
-        remote=json.loads(subprocess.check_output(['git','show',f'{remote_ref}:data/movies.json'],text=True))
-        local=json.loads((ROOT/'data/movies.json').read_text(encoding='utf-8-sig'))
+    # Rebuild the checkpoint on top of the newest origin/main. Only the local
+    # data/movies.json delta is replayed, so remote code/workflow/catalogue
+    # updates made during a scan are preserved.
+    import subprocess, tempfile
+    def git(*args,check=True):
+        return subprocess.run(['git',*args],cwd=ROOT,check=check,text=True,
+                              stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    def show(ref):
+        return json.loads(git('show',ref+':data/movies.json').stdout)
+    def merge_catalogue(base,local,remote):
         base_by={str(r.get('code','')).upper():r for r in base.get('items',[]) if r.get('code')}
         local_by={str(r.get('code','')).upper():r for r in local.get('items',[]) if r.get('code')}
-        for rr in remote.get('items',[]):
-            code=str(rr.get('code','')).upper()
-            lr=local_by.get(code); br=base_by.get(code,{})
-            if not lr: continue
-            for k,v in lr.items():
-                if k == 'code' or v != br.get(k): rr[k]=v
-        remote['_scan_day']=local.get('_scan_day',remote.get('_scan_day',{}))
-        (ROOT/'data/movies.json').write_text(json.dumps(remote,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
-    for attempt in range(3):
-        if run('push','origin','HEAD:main').returncode==0:return
+        for row in remote.get('items',[]):
+            code=str(row.get('code','')).upper(); before=base_by.get(code,{}); after=local_by.get(code)
+            if not after:continue
+            for key,value in after.items():
+                if key!='code' and value!=before.get(key):row[key]=value
+        if local.get('_scan_day')!=base.get('_scan_day'):
+            remote['_scan_day']=local.get('_scan_day',{})
+        return remote
+    for attempt in range(5):
+        pushed=git('push','origin','HEAD:main',check=False)
+        if pushed.returncode==0:return
+        changed=git('diff-tree','--no-commit-id','--name-only','-r','HEAD').stdout.splitlines()
+        if changed!=['data/movies.json']:
+            raise RuntimeError('checkpoint commit contains files other than data/movies.json')
+        message=git('log','-1','--format=%B').stdout.rstrip()
+        base=show('HEAD^');local=json.loads((ROOT/'data/movies.json').read_text(encoding='utf-8-sig'))
         git('fetch','--depth=2','origin','main')
-        if git('rev-parse','HEAD')==git('rev-parse','FETCH_HEAD'):return
-        changed=git('diff','--name-only','HEAD^','FETCH_HEAD').splitlines()
-        if changed == ['.github/scan-switches.json']:
-            if run('rebase','--onto','FETCH_HEAD','HEAD^').returncode==0: continue
-        merge_catalogue('HEAD^','FETCH_HEAD')
-        run('add','--','data/movies.json')
-        if run('commit','--amend','--no-edit').returncode != 0:
-            raise RuntimeError('could not amend merged checkpoint')
-    raise RuntimeError('could not publish checkpoint after preserving remote edits')
+        remote=show('FETCH_HEAD');merged=merge_catalogue(base,local,remote)
+        with tempfile.NamedTemporaryFile('w',encoding='utf-8',delete=False) as tmp:
+            json.dump(merged,tmp,ensure_ascii=False,separators=(',',':'));tmp_path=pathlib.Path(tmp.name)
+        try:
+            # The checkpoint commit is already durable locally; switching to
+            # FETCH_HEAD only rebuilds that derived commit on the remote tip.
+            git('switch','--detach','FETCH_HEAD')
+            (ROOT/'data/movies.json').write_bytes(tmp_path.read_bytes())
+            subprocess.run([sys.executable,'scripts/check_catalog.py'],cwd=ROOT,check=True)
+            git('add','--','data/movies.json')
+            if git('diff','--cached','--quiet',check=False).returncode==0:return
+            git('commit','-m',message)
+        finally:
+            tmp_path.unlink(missing_ok=True)
+    raise RuntimeError('could not publish checkpoint after 5 remote updates')
 
 def main():
     import collections
