@@ -58,6 +58,38 @@ async function listItems(KV, prefix) {
   return items;
 }
 
+const PUBLISHED_INDEX = 'index:published-links:v1';
+
+function publicLink(item) {
+  return item && item.status === 'approved' ? {
+    id: String(item.id || ''), code: String(item.code || '').toUpperCase(),
+    link: String(item.link || ''), created_at: item.created_at || ''
+  } : null;
+}
+
+async function publishedLinks(KV) {
+  const cached = await KV.get(PUBLISHED_INDEX, 'json');
+  if (cached && cached.version === 1 && Array.isArray(cached.items)) return cached.items;
+  const items = [];
+  for (const key of await listKeys(KV, 'published:')) {
+    const parts = key.slice(10).split(':');
+    if (parts.length !== 2) continue;
+    const row = publicLink(await KV.get('submission:' + parts[1], 'json'));
+    if (row) items.push(row);
+  }
+  items.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  await KV.put(PUBLISHED_INDEX, JSON.stringify({ version: 1, items }));
+  return items;
+}
+
+async function publishLink(KV, item) {
+  const row = publicLink(item);
+  if (!row) return;
+  const items = (await publishedLinks(KV)).filter((x) => x.id !== row.id);
+  items.push(row);
+  await KV.put(PUBLISHED_INDEX, JSON.stringify({ version: 1, items }));
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -173,12 +205,7 @@ export async function onRequest(context) {
     }
 
     if (path === '/api/library-links' && method === 'GET') {
-      const items=[];
-      for(const key of await listKeys(KV,'published:')){
-        const v=key.slice(10).split(':');
-        if(v.length===2){const m=await KV.get('submission:'+v[1],'json');if(m?.status==='approved')items.push({code:m.code,link:m.link,created_at:m.created_at});}
-      }
-      return json({ok:true,data:{items}});
+      return json({ok:true,data:{items:await publishedLinks(KV)}});
     }
     if (path === '/api/submissions' && method === 'GET') {
       const blocked=(await listKeys(KV,'block:')).map(k=>({voter:k.slice(6),ignored:0}));
@@ -198,7 +225,7 @@ export async function onRequest(context) {
       if(!Array.isArray(rows)||!rows.length||rows.length>200)return err('invalid count');
       const client=str(b.client,128)||'anon';
       if(await KV.get('block:'+client))return err('blocked',403);
-      const ids=[],unrecognized=[],seen=new Set();let known=0;
+      const ids=[],added=[],unrecognized=[],seen=new Set();let known=0;
       for(const row of rows){
         const link=typeof row==='string'?row.trim():String(row?.link??'').trim();
         let name='',identity='';
@@ -218,9 +245,10 @@ export async function onRequest(context) {
         seen.add(id);
         const item={id,code,link,title:str(row?.title||name,300),note:str(row?.note,500),client,status:'approved',created_at:new Date().toISOString()};
         await KV.put('published:'+code+':'+id,'1');
-        await KV.put('submission:'+id,JSON.stringify(item));ids.push(id);
+        await KV.put('submission:'+id,JSON.stringify(item));
+        await publishLink(KV,item);ids.push(id);added.push(publicLink(item));
       }
-      return json({ok:true,data:{ids,queued:0,approved:ids.length,known,unrecognized}});
+      return json({ok:true,data:{ids,items:added,queued:0,approved:ids.length,known,unrecognized}});
     }
     if(path==='/api/submissions/review'&&method==='POST'){
       const body=await readJSON(request),actions=body?.actions;
@@ -233,7 +261,8 @@ export async function onRequest(context) {
           if(!/^(?:ed2k:\/\/\|file\||magnet:\?)/i.test(item.link)||! /^[A-Z0-9-]{3,42}$/.test(item.code))return err('invalid link');
           await KV.put('published:'+item.code+':'+key,'1');
         }
-        item.status=action==='approve'?'approved':'rejected';await KV.put(k,JSON.stringify(item));reviewed.push(key);
+        item.status=action==='approve'?'approved':'rejected';await KV.put(k,JSON.stringify(item));
+        if(item.status==='approved')await publishLink(KV,item);reviewed.push(key);
       }
       return json({ok:true,data:{reviewed}});
     }
