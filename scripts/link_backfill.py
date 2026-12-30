@@ -26,6 +26,7 @@ def set_links(row,links):
 
 DAYS=(1,3,7,15)
 TRANSIENT={'request_failed','http_408','http_500','http_502','http_503','http_504'}
+SOFT={'search_unconfirmed','detail_mismatch','detail_layout'}
 STOP={'login_required':'需要重新登录','missing_cookie':'登录配置无效','http_401':'登录授权失败','challenge':'站点要求验证','rate_limited':'站点限流'}
 
 def select(rows,limit,start,codes,now):
@@ -67,9 +68,9 @@ def record(row,result,now):
     prev=row.get('_backfill',{})
     misses=0 if prev.get('result')=='no_match' and not prev.get('verified') else prev.get('misses',0)
     wait=0
-    if result in ('no_match','empty'):
+    if result in ('no_match','empty','unconfirmed'):
         misses=misses+1 if prev.get('result')==result else 1
-        days=(7,)*4 if has_link(row) else (3,7,15,30) if result=='no_match' else DAYS
+        days=(7,)*4 if has_link(row) else (3,7,15,30) if result=='no_match' else (1,3,7,15) if result=='unconfirmed' else DAYS
         wait=days[min(misses,4)-1]*86400
     elif result=='filled':
         misses=0
@@ -185,13 +186,16 @@ def main():
                     result='filled' if set_links(row,r.get('links',[])) else 'empty'
                     if result=='filled':stats['source_'+r.get('source','unknown')]+=1
             else:
-                result='error'
-                stop=STOP.get(category,'')
-            streak=streak+1 if result=='error' else 0
-            if streak>=5 and not stop:stop='连续 5 条异常，已暂停，请检查搜索或登录状态'
+                if category in SOFT:
+                    result='unconfirmed'
+                else:
+                    result='error'
+                    stop=STOP.get(category,'')
+            streak=streak+1 if result=='error' and category in TRANSIENT else 0
+            if streak>=5 and not stop:stop='连续 5 条网络异常，已暂停，请检查站点或网络状态'
             stats[result]+=1
             processed=i
-            record(row,category if result=='error' else result,int(time.time()))
+            record(row,result,int(time.time()))
             source=r.get('source','') if result=='filled' else ''
             print(i,code if CODE_RE.fullmatch(code) else 'invalid',row['_backfill']['result'],('来源='+source if source else ''),flush=True)
             if not a.dry_run and (stop or i==len(targets) or (a.publish_batches and i%20==0)):
@@ -211,7 +215,8 @@ def main():
                f"|可补齐 / 已保存|{stats['filled']} / {saved}|",f"|补齐率|{stats['filled']/max(processed,1):.1%}|",
                f"|详情页 LTX 补齐|{stats['source_detail']}|",f"|评论区 LTX 补齐|{stats['source_review']}|",
                f"|未知来源补齐|{stats['source_unknown']}|",f"|详情地址更新 / 已保存|{stats['urls']} / {urls_saved}|",f"|仅补详情地址|{stats['url_only']}|",
-               f"|匹配但无链接|{stats['empty']}|",f"|未匹配|{stats['no_match']}|",f"|异常 / 重试|{stats['error']} / {stats['retry']}|",
+               f"|匹配但无链接（正常）|{stats['empty']}|",f"|未匹配|{stats['no_match']}|",
+               f"|无法确认匹配（跳过）|{stats['unconfirmed']}|",f"|真正异常 / 重试|{stats['error']} / {stats['retry']}|",
                f'|全库有链接 / 总数|{linked} / {total}|',f'|缺链 / 覆盖率|{total-linked} / {linked/max(total,1):.2%}|',
                f'|耗时|{elapsed//60} 分 {elapsed%60} 秒|']
         remaining,urls,cover,shot=inventory(rows,time.time())
