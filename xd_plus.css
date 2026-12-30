@@ -61,9 +61,9 @@
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::after { background:#fff!important;color:#182338!important;-webkit-text-fill-color:#182338!important;text-shadow:none!important;box-shadow:0 0 0 1px #dce3ed,0 4px 14px #17376022!important }
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::before { background:transparent!important;border-color:transparent!important;border-block-start-color:#fff!important;border-block-end-color:#fff!important;box-shadow:none!important }
 
-/* 收起时保留顶部其他按钮，隐藏搜索、排序和所有常见设置按钮 class。 */
+/* 收起时搜索栏仍保持可见，只隐藏排序和设置按钮。 */
 .header.ltx-menu-collapsed { transform:none; height:auto; transition:height .22s ease; pointer-events:auto }
-.header.ltx-menu-collapsed .search-wrap,
+.header.ltx-menu-collapsed .search-wrap { display:flex!important; flex:1 1 240px; min-width:160px }
 .header.ltx-menu-collapsed .sort,
 .header.ltx-menu-collapsed .admin,
 .header.ltx-menu-collapsed .settings,
