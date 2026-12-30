@@ -28,7 +28,6 @@
 .xdp-actor .nm{font-size:12px;margin-top:7px;color:#dbe3ee;height:32px;overflow:hidden}
 .xdp-actor .ct{font-size:11px;color:#6b7686}
 .xdp-empty{color:#6b7686;padding:40px;text-align:center}
-/* 详情弹窗 */
 #xdp-detail{position:fixed;inset:0;z-index:99995;background:rgba(4,6,10,.94);display:none;overflow-y:auto}
 #xdp-detail.on{display:block}
 .xdp-dwrap{max-width:1200px;margin:0 auto;padding:24px 20px 60px;color:#e6e9ef;font:14px/1.6 system-ui,sans-serif}
@@ -54,25 +53,30 @@
 .xdp-similar{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .xdp-actors-inline{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .xdp-a{background:#141a22;border:1px solid #23303f;color:#c7cfda;border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer}
-
 #xdp-zoom{position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.96);display:none;overflow:hidden;cursor:zoom-out}
 #xdp-zoom.on{display:flex;align-items:center;justify-content:center}
 #xdp-zoom img{max-width:96vw;max-height:94vh;object-fit:contain;cursor:zoom-out;transition:transform .05s linear;user-select:none}
 #xdp-zoom-tip{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);color:#9aa4b2;font-size:12px;background:rgba(10,14,20,.7);padding:6px 14px;border-radius:999px}
 .xdp-dstage img{cursor:zoom-in}
-
-/* Light theme: added-at tooltips on cards and sort controls */
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::after {
-  background: #fff !important;
-  color: #182338 !important;
-  -webkit-text-fill-color: #182338 !important;
-  text-shadow: none !important;
-  box-shadow: 0 0 0 1px #dce3ed, 0 4px 14px #17376022 !important;
+  background: #fff !important; color: #182338 !important; -webkit-text-fill-color: #182338 !important;
+  text-shadow: none !important; box-shadow: 0 0 0 1px #dce3ed, 0 4px 14px #17376022 !important;
 }
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::before {
-  background: transparent !important;
-  border-color: transparent !important;
-  border-block-start-color: #fff !important;
-  border-block-end-color: #fff !important;
-  box-shadow: none !important;
+  background: transparent !important; border-color: transparent !important;
+  border-block-start-color: #fff !important; border-block-end-color: #fff !important; box-shadow: none !important;
 }
+
+/* Scroll-away toolbar; home logo remains available to restore it. */
+.header.ltx-menu-collapsed {
+  transform: translateY(calc(-100% + 8px));
+  transition: transform .22s ease;
+  pointer-events: none;
+}
+.header.ltx-menu-collapsed .brand {
+  transform: translateY(calc(100% - 8px));
+  pointer-events: auto;
+  transition: transform .22s ease;
+}
+.header:not(.ltx-menu-collapsed),
+.header:not(.ltx-menu-collapsed) .brand { transition: transform .22s ease; }
