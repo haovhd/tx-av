@@ -692,5 +692,38 @@ body.xd-only-sub .card:not([data-xd-sub]){display:none!important}
   setTimeout(check, 4000);
 })();
 </script>
+<style id="tx-search-clear-style">
+.header .search-wrap .tx-search-clear{position:absolute;right:7px;top:50%;translate:0 -50%;z-index:2;display:none;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;color:var(--muted);background:transparent;font:400 23px/1 system-ui,sans-serif;cursor:pointer}
+.header .search-wrap .tx-search-clear.show{display:grid}
+.header .search-wrap .tx-search-clear:is(:hover,:focus-visible){color:var(--text);background:var(--control);outline:none}
+.header .search-wrap:has(.tx-search-clear.show) .search{padding-right:42px!important}
+</style>
+<script>
+/* 搜索框清除按钮：清空后触发 Vue 的 input 事件，立即恢复完整列表。 */
+(function(){
+ 'use strict';
+ function mount(){
+  var wrap=document.querySelector('.header .search-wrap');
+  var input=wrap&&wrap.querySelector('input.search');
+  if(!wrap||!input||wrap.querySelector('.tx-search-clear'))return;
+  var button=document.createElement('button');
+  button.type='button';button.className='tx-search-clear';button.textContent='×';
+  button.title='清除搜索';button.setAttribute('aria-label','清除搜索');
+  function update(){button.classList.toggle('show',!!input.value);}
+  button.addEventListener('mousedown',function(e){e.preventDefault();});
+  button.addEventListener('click',function(){
+   input.value='';
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+   input.dispatchEvent(new Event('change',{bubbles:true}));
+   input.focus();update();
+  });
+  input.addEventListener('input',update);
+  wrap.appendChild(button);update();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
+ else mount();
+ new MutationObserver(mount).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
