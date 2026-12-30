@@ -123,6 +123,7 @@ def probe_code(code,url='',diagnostic=False):
         title=visible(h[1]).strip()
         if not exact.match(title):return None
         links=detail_ltx_links(page)
+        source='detail' if links else ''
         review_path=''
         tab=re.search(r'<[^>]*class=["\'][^"\']*\breview-tab\b[^"\']*["\'][^>]*\bdata-url=["\']([^"\']+)["\']',page,re.I)
         if tab:
@@ -136,11 +137,12 @@ def probe_code(code,url='',diagnostic=False):
             try:
                 review_page=checked_page(review_path,cook,diagnostic)
                 links=review_ltx_links(review_page)
+                if links:source='review'
             except urllib.error.HTTPError as e:
                 if e.code not in (404,410):raise
         links=list(dict.fromkeys(links))
-        if diagnostic:print('诊断 LTX有效链接=%d'%len(links),flush=True)
-        return dict(status='ok',url=BASE+path,links=links,magnets=len(links))
+        if diagnostic:print('诊断 LTX有效链接=%d 来源=%s'%(len(links),source or 'none'),flush=True)
+        return dict(status='ok',url=BASE+path,links=links,magnets=len(links),source=source)
     try:
         known=detail_path(url)
         if known:

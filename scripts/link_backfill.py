@@ -181,7 +181,9 @@ def main():
                     row['url']=r['url']
                     stats['urls']+=1
                 if has_link(row):result='url_only'
-                else:result='filled' if set_links(row,r.get('links',[])) else 'empty'
+                else:
+                    result='filled' if set_links(row,r.get('links',[])) else 'empty'
+                    if result=='filled':stats['source_'+r.get('source','unknown')]+=1
             else:
                 result='error'
                 stop=STOP.get(category,'')
@@ -190,7 +192,8 @@ def main():
             stats[result]+=1
             processed=i
             record(row,category if result=='error' else result,int(time.time()))
-            print(i,code if CODE_RE.fullmatch(code) else 'invalid',row['_backfill']['result'],flush=True)
+            source=r.get('source','') if result=='filled' else ''
+            print(i,code if CODE_RE.fullmatch(code) else 'invalid',row['_backfill']['result'],('来源='+source if source else ''),flush=True)
             if not a.dry_run and (stop or i==len(targets) or (a.publish_batches and i%20==0)):
                 delta=stats['filled']-saved
                 checkpoint(db,delta,a.publish_batches,i)
@@ -206,7 +209,8 @@ def main():
         lines=['## 磁力补链统计',stop or mode,'','|项目|数量|','|---|---:|',
                f'|已处理 / 选中|{processed} / {len(targets)}|',f'|冷却跳过|{cooling}|',
                f"|可补齐 / 已保存|{stats['filled']} / {saved}|",f"|补齐率|{stats['filled']/max(processed,1):.1%}|",
-               f"|详情地址更新 / 已保存|{stats['urls']} / {urls_saved}|",f"|仅补详情地址|{stats['url_only']}|",
+               f"|详情页 LTX 补齐|{stats['source_detail']}|",f"|评论区 LTX 补齐|{stats['source_review']}|",
+               f"|未知来源补齐|{stats['source_unknown']}|",f"|详情地址更新 / 已保存|{stats['urls']} / {urls_saved}|",f"|仅补详情地址|{stats['url_only']}|",
                f"|匹配但无链接|{stats['empty']}|",f"|未匹配|{stats['no_match']}|",f"|异常 / 重试|{stats['error']} / {stats['retry']}|",
                f'|全库有链接 / 总数|{linked} / {total}|',f'|缺链 / 覆盖率|{total-linked} / {linked/max(total,1):.2%}|',
                f'|耗时|{elapsed//60} 分 {elapsed%60} 秒|']
