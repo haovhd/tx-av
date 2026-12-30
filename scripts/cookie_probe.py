@@ -20,16 +20,23 @@ class Redirect(urllib.request.HTTPRedirectHandler):
   return super().redirect_request(req,fp,code,msg,headers,newurl)
 OPENER=urllib.request.build_opener(Redirect())
 def get(path,cookie,diagnostic=False):
- q=urllib.request.Request(BASE+path,headers={'User-Agent':UA,'Accept-Language':'zh-CN,zh;q=0.9','Cookie':cookie})
+ headers={'User-Agent':UA,'Accept-Language':'zh-CN,zh;q=0.9','Cookie':cookie}
+ if '/reviews/' in path:
+  detail=path.split('/reviews/',1)[0]
+  headers.update({'X-Requested-With':'XMLHttpRequest','Referer':BASE+detail,
+                  'Accept':'text/html, */*; q=0.01'})
+ q=urllib.request.Request(BASE+path,headers=headers)
  with OPENER.open(q,timeout=30) as r:raw=r.read(MAX_PAGE_BYTES+1)
  truncated=len(raw)>MAX_PAGE_BYTES
  raw=raw[:MAX_PAGE_BYTES]
  page=raw.decode('utf-8','replace')
  if diagnostic:
   kind='详情页' if path.startswith('/v/') else '搜索页' if path.startswith('/search') else '页面'
-  print('诊断 %s bytes=%d truncated=%s review_items=%d review_resources=%d copy_buttons=%d'%(
+  print('诊断 %s bytes=%d truncated=%s review_items=%d review_resources=%d copy_buttons=%d ltx_markers=%d magnet_text=%d ed2k_text=%d'%(
    kind,len(raw),str(truncated).lower(),len(re.findall(r'\breview-item\b',page,re.I)),
-   len(re.findall(r'\breview-resource-link\b',page,re.I)),len(re.findall(r'\bcopy-to-clipboard\b',page,re.I))),flush=True)
+   len(re.findall(r'\breview-resource-link\b',page,re.I)),len(re.findall(r'\bcopy-to-clipboard\b',page,re.I)),
+   len(re.findall(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',visible(page),re.I)),
+   len(re.findall(r'magnet:\?',html_lib.unescape(page),re.I)),len(re.findall(r'ed2k://',html_lib.unescape(page),re.I))),flush=True)
  return page
 def visible(s):return html_lib.unescape(re.sub(r'<[^>]*>',' ',s))
 def valid_resource(link):
@@ -63,7 +70,12 @@ def ltx_links(detail):
  for review in re.findall(r'<dt\b[^>]*class=["\'][^"\']*\breview-item\b[^"\']*["\'][^>]*>(.*?)</dt>',detail,re.I|re.S):
   content=re.search(r'<div\b[^>]*class=["\'][^"\']*\bcontent\b[^"\']*["\'][^>]*>(.*?)</div>',review,re.I|re.S)
   if not content or not re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',visible(content.group(1)),re.I):continue
-  for raw in re.findall(r'data-clipboard-text=["\']([^"\']+)["\']',content.group(1),re.I):
+  body=html_lib.unescape(content.group(1))
+  candidates=re.findall(r'data-clipboard-text=["\']([^"\']+)["\']',content.group(1),re.I)
+  candidates+=re.findall(r'href=["\']((?:magnet:\?|ed2k://)[^"\']+)["\']',body,re.I)
+  candidates+=re.findall(r'magnet:\?[^\s<>"\']+',body,re.I)
+  candidates+=re.findall(r'ed2k://\|file\|[^|\r\n<>"]+\|[0-9]+\|[A-Fa-f0-9]{32}\|(?:h=[A-Za-z2-7]{32}\|)?/',body,re.I)
+  for raw in candidates:
    link=valid_resource(raw)
    if link:found.append(link)
  return list(dict.fromkeys(found))
