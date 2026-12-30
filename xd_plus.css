@@ -61,6 +61,23 @@
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::after { background:#fff!important;color:#182338!important;-webkit-text-fill-color:#182338!important;text-shadow:none!important;box-shadow:0 0 0 1px #dce3ed,0 4px 14px #17376022!important }
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::before { background:transparent!important;border-color:transparent!important;border-block-start-color:#fff!important;border-block-end-color:#fff!important;box-shadow:none!important }
 
+/* 头部三档响应式：大屏单行、笔记本两行、手机沿用移动布局。 */
+@media (min-width:1441px) {
+ .header .search-wrap { flex:1 1 420px!important; min-width:360px!important; max-width:640px!important }
+}
+@media (min-width:761px) and (max-width:1440px) {
+ :root { --header-h:106px }
+ .header { flex-wrap:wrap!important; height:auto!important; min-height:var(--header-h); gap:8px 10px!important; padding-bottom:8px!important }
+ .header .brand { flex:0 0 var(--side-w)!important; min-height:var(--header-h); align-self:stretch!important }
+ .header .search-wrap { flex:0 0 calc(100% - var(--side-w) - 48px)!important; width:calc(100% - var(--side-w) - 48px)!important; min-width:320px!important; max-width:none!important; margin-right:8px }
+ .header .sort { margin-left:calc(var(--side-w) + 8px)!important }
+ .header .search { height:42px }
+}
+@media (min-width:761px) and (max-width:1050px) {
+ .header .search-wrap { min-width:280px!important }
+ .header .sort { margin-left:calc(var(--side-w) + 4px)!important }
+}
+
 /* 仅手机端滚动时收起；电脑端始终保持完整菜单。 */
 @media (max-width:760px) {
  .header.ltx-menu-collapsed { transform:none; height:auto; transition:height .22s ease; pointer-events:auto }
