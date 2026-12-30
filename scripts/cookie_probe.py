@@ -56,18 +56,9 @@ def resource_name(link):
   return urllib.parse.parse_qs(urllib.parse.urlsplit(decoded).query).get('dn',[''])[0]
  return ''
 
-def ltx_links(detail):
- found=[]
- # Normal resource buttons: keep requiring LTX in the filename/dn.
- for tag in re.findall(r'<button\b[^>]*>',detail,re.I):
-  if not re.search(r'\bcopy-to-clipboard\b',tag,re.I):continue
-  m=re.search(r'data-clipboard-text=["\']([^"\']+)["\']',tag,re.I)
-  if not m:continue
-  link=valid_resource(m.group(1))
-  if link and re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',resource_name(link),re.I):found.append(link)
- # Review links often have no magnet dn. Accept only links from one review whose
- # visible comment text explicitly contains the standalone LTX marker.
- for review in re.findall(r'<dt\b[^>]*class=["\'][^"\']*\breview-item\b[^"\']*["\'][^>]*>(.*?)</dt>',detail,re.I|re.S):
+def review_ltx_links(detail):
+ ranked=[]
+ for position,review in enumerate(re.findall(r'<dt\b[^>]*class=["\'][^"\']*\breview-item\b[^"\']*["\'][^>]*>(.*?)</dt>',detail,re.I|re.S)):
   content=re.search(r'<div\b[^>]*class=["\'][^"\']*\bcontent\b[^"\']*["\'][^>]*>(.*?)</div>',review,re.I|re.S)
   if not content or not re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',visible(content.group(1)),re.I):continue
   body=html_lib.unescape(content.group(1))
@@ -75,10 +66,24 @@ def ltx_links(detail):
   candidates+=re.findall(r'href=["\']((?:magnet:\?|ed2k://)[^"\']+)["\']',body,re.I)
   candidates+=re.findall(r'magnet:\?[^\s<>"\']+',body,re.I)
   candidates+=re.findall(r'ed2k://\|file\|[^|\r\n<>"]+\|[0-9]+\|[A-Fa-f0-9]{32}\|(?:h=[A-Za-z2-7]{32}\|)?/',body,re.I)
-  for raw in candidates:
-   link=valid_resource(raw)
-   if link:found.append(link)
- return list(dict.fromkeys(found))
+  links=list(dict.fromkeys(x for x in map(valid_resource,candidates) if x))
+  if not links:continue
+  stamp=re.search(r'<span\b[^>]*class=["\'][^"\']*\btime\b[^"\']*["\'][^>]*>\s*(\d{4}-\d{2}-\d{2})',review,re.I)
+  ranked.append((stamp.group(1) if stamp else '',-position,links[0]))
+ return [max(ranked)[2]] if ranked else []
+
+def ltx_links(detail):
+ # A review date is authoritative. Same-day ties keep the first visible review.
+ reviews=review_ltx_links(detail)
+ if reviews:return reviews
+ # Detail-page resources have no publication timestamp and are only a fallback.
+ for tag in re.findall(r'<button\b[^>]*>',detail,re.I):
+  if not re.search(r'\bcopy-to-clipboard\b',tag,re.I):continue
+  m=re.search(r'data-clipboard-text=["\']([^"\']+)["\']',tag,re.I)
+  if not m:continue
+  link=valid_resource(m.group(1))
+  if link and re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',resource_name(link),re.I):return [link]
+ return []
 
 def detail_path(url):
     m=re.fullmatch(r'https://(?:www\.)?javdb\.com(/v/[a-zA-Z0-9]+)/?(?:[?#].*)?',str(url or '').strip(),re.I)
@@ -117,7 +122,8 @@ def probe_code(code,url='',diagnostic=False):
                 and not re.search(r'[\r\n]',review_path)):
             try:
                 review_page=checked_page(review_path,cook,diagnostic)
-                links+=ltx_links(review_page)
+                review_links=review_ltx_links(review_page)
+                if review_links:links=review_links
             except urllib.error.HTTPError as e:
                 if e.code not in (404,410):raise
         links=list(dict.fromkeys(links))
