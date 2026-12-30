@@ -72,18 +72,31 @@ def review_ltx_links(detail):
   ranked.append((stamp.group(1) if stamp else '',-position,links[0]))
  return [max(ranked)[2]] if ranked else []
 
+def detail_ltx_links(detail):
+ # JavDB detail resources are rows with data-date=YYYYMMDD. Newest wins;
+ # same-day ties keep the first visible row.
+ area=detail
+ marker=re.search(r'id=["\']magnets-content["\']',detail,re.I)
+ if marker:area=detail[marker.start():]
+ rows=list(re.finditer(r'<div\b(?=[^>]*\bclass=["\'][^"\']*\bitem\b[^"\']*["\'])(?=[^>]*\bdata-date=["\'](\d{8})["\'])[^>]*>',area,re.I))
+ ranked=[]
+ for position,row in enumerate(rows):
+  block=area[row.start():(rows[position+1].start() if position+1<len(rows) else len(area))]
+  name_match=re.search(r'<div\b[^>]*class=["\'][^"\']*\bmagnet-name\b[^"\']*["\'][^>]*>(.*?)<div\b[^>]*class=["\'][^"\']*\bbuttons\b',block,re.I|re.S)
+  name=visible(name_match.group(1)) if name_match else ''
+  candidates=re.findall(r'data-clipboard-text=["\']([^"\']+)["\']',block,re.I)
+  candidates+=re.findall(r'href=["\']((?:magnet:\?|ed2k://)[^"\']+)["\']',html_lib.unescape(block),re.I)
+  for raw in candidates:
+   link=valid_resource(raw)
+   if not link:continue
+   if re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',name or resource_name(link),re.I):
+    ranked.append((row.group(1),-position,link));break
+ return [max(ranked)[2]] if ranked else []
+
 def ltx_links(detail):
- # A review date is authoritative. Same-day ties keep the first visible review.
- reviews=review_ltx_links(detail)
- if reviews:return reviews
- # Detail-page resources have no publication timestamp and are only a fallback.
- for tag in re.findall(r'<button\b[^>]*>',detail,re.I):
-  if not re.search(r'\bcopy-to-clipboard\b',tag,re.I):continue
-  m=re.search(r'data-clipboard-text=["\']([^"\']+)["\']',tag,re.I)
-  if not m:continue
-  link=valid_resource(m.group(1))
-  if link and re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',resource_name(link),re.I):return [link]
- return []
+ details=detail_ltx_links(detail)
+ if details:return details
+ return review_ltx_links(detail)
 
 def detail_path(url):
     m=re.fullmatch(r'https://(?:www\.)?javdb\.com(/v/[a-zA-Z0-9]+)/?(?:[?#].*)?',str(url or '').strip(),re.I)
@@ -109,7 +122,7 @@ def probe_code(code,url='',diagnostic=False):
         if not h:raise PageError('detail_layout')
         title=visible(h[1]).strip()
         if not exact.match(title):return None
-        links=ltx_links(page)
+        links=detail_ltx_links(page)
         review_path=''
         tab=re.search(r'<[^>]*class=["\'][^"\']*\breview-tab\b[^"\']*["\'][^>]*\bdata-url=["\']([^"\']+)["\']',page,re.I)
         if tab:
@@ -118,12 +131,11 @@ def probe_code(code,url='',diagnostic=False):
             review_path=path.rstrip('/')+'/reviews/lastest'
         parts=urllib.parse.urlsplit(review_path)
         allowed_prefix=path.rstrip('/')+'/reviews/'
-        if (not parts.scheme and not parts.netloc and parts.path.startswith(allowed_prefix)
+        if (not links and not parts.scheme and not parts.netloc and parts.path.startswith(allowed_prefix)
                 and not re.search(r'[\r\n]',review_path)):
             try:
                 review_page=checked_page(review_path,cook,diagnostic)
-                review_links=review_ltx_links(review_page)
-                if review_links:links=review_links
+                links=review_ltx_links(review_page)
             except urllib.error.HTTPError as e:
                 if e.code not in (404,410):raise
         links=list(dict.fromkeys(links))
