@@ -61,39 +61,30 @@
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::after { background:#fff!important;color:#182338!important;-webkit-text-fill-color:#182338!important;text-shadow:none!important;box-shadow:0 0 0 1px #dce3ed,0 4px 14px #17376022!important }
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::before { background:transparent!important;border-color:transparent!important;border-block-start-color:#fff!important;border-block-end-color:#fff!important;box-shadow:none!important }
 
-/* 统一头部模式：Logo → 搜索 → 功能按钮，所有分辨率均保持单行。 */
-:root { --header-h:64px }
-.header {
- display:flex!important; flex-wrap:nowrap!important; align-items:center!important;
- width:100%!important; height:var(--header-h)!important; min-height:var(--header-h)!important;
- gap:8px!important; padding:8px 12px!important; overflow-x:auto!important; overflow-y:hidden!important;
- overscroll-behavior-x:contain; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+/* 单行工具栏：横向空间不足时整体滚动，不让搜索框遮挡按钮。 */
+:root { --header-h:60px }
+#app .header {
+  flex-wrap:nowrap; align-items:center; gap:8px; height:60px;
+  padding:0 12px!important; overflow:auto hidden; scrollbar-width:none;
+  backdrop-filter:none; -webkit-backdrop-filter:none; background:var(--panel);
 }
-.header::-webkit-scrollbar { display:none }
-.header .brand {
- display:flex!important; order:-1100!important; position:sticky!important; left:0; z-index:30;
- flex:0 0 auto!important; width:auto!important; min-width:max-content!important;
- align-self:stretch!important; margin:0 4px 0 0!important; padding:0 8px!important;
- border-right:0!important; background:var(--panel);
+#app .header::-webkit-scrollbar { display:none }
+#app .header .brand { order:-2; flex:none; width:auto; margin:0; padding:0 4px; border:0 }
+#app .header .search-wrap { order:-1; position:relative; flex:1 1 300px; min-width:clamp(148px,20vw,240px); max-width:360px }
+#app .header .search { min-width:0; height:40px; padding-right:38px }
+#app .header .sort { order:0; flex:none; max-width:none }
+#app .header > :not(.search-wrap) { flex-shrink:0 }
+#app .header > :is(#tx-theme,.jasna-account-link) { position:static!important; transform:none!important }
+/* 固定弹层相对视口定位，避开横向滚动容器的裁切。 */
+#app .header .prefs .panel, #app .header .search-wrap .suggest, #app .header .lang-desk [role=listbox] {
+  position:fixed; inset:64px 12px auto auto; margin:0; z-index:100;
+  width:min(320px,calc(100vw - 24px)); max-height:calc(100dvh - 80px); overflow-y:auto;
 }
-.header .search-wrap {
- order:-1000!important; position:sticky!important; left:clamp(158px,15vw,260px); z-index:25;
- flex:0 0 clamp(280px,34vw,620px)!important; width:clamp(280px,34vw,620px)!important;
- min-width:280px!important; max-width:620px!important; margin:0 8px 0 0!important;
- background:var(--panel); border-radius:999px;
-}
-.header .search { width:100%!important; height:44px!important; font-size:var(--text-base)!important }
-.header .sort,.header>button,.header>a,.header>div:not(.search-wrap):not(.brand) { flex:0 0 auto!important }
-.header .sort { order:auto!important; margin:0!important; max-width:none!important }
-.header .search-wrap .suggest { min-width:100%!important }
-.header.ltx-menu-collapsed { transform:none!important; height:var(--header-h)!important }
-.header.ltx-menu-collapsed>* { display:flex }
-@media (max-width:760px) {
- :root { --header-h:60px }
- .header { gap:6px!important; padding:7px 8px!important }
- .header .brand { padding:0 5px!important }
- .header .brand .name { display:none!important }
- .header .search-wrap { left:112px; flex-basis:240px!important; width:240px!important; min-width:240px!important; margin-right:4px!important }
- .header .search { height:42px!important }
- .header :is(button,a):not(.home) span:not(.mark) { display:none!important }
+#app .header .search-wrap .suggest { left:clamp(12px,15vw,190px); right:auto; min-width:0; width:min(360px,80vw) }
+@media(max-width:760px){
+  #app .header { gap:6px; padding:0 8px!important }
+  #app .header .brand .name { display:none }
+  #app .header .search-wrap { flex:0 0 clamp(148px,43vw,200px) }
+  #app .header :is(button,a):not(.home) span:not(.mark) { display:none }
+  #app .header .search-wrap .suggest { left:12px; width:calc(100vw - 24px) }
 }
