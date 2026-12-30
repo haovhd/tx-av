@@ -168,3 +168,19 @@
 #app .header > .jasna-account-link { order:999!important }
 html body #app .header > #tx-theme { order:998!important }
 html body #app .header > a.jasna-account-link { order:999!important }
+
+/* Logo 区与左侧女优栏同宽；搜索左边缘精确对齐侧栏竖线。 */
+@media(min-width:761px){
+ #app .header { padding-left:0!important }
+ #app .header > .brand {
+   box-sizing:border-box!important; flex:0 0 var(--side-w)!important; width:var(--side-w)!important;
+   min-width:var(--side-w)!important; justify-content:center!important; margin:0!important;
+   border-right:1px solid var(--line)!important;
+ }
+ #app .header > .search-wrap { margin-left:0!important }
+ #app .header .search-wrap .suggest { left:var(--side-w)!important }
+}
+@media(max-width:760px){
+ #app .header > .brand { flex:0 0 auto!important; width:auto!important; min-width:max-content!important; border-right:0!important }
+}
+@media(min-width:761px){#app .header > .search-wrap{margin-left:-6px!important}}
