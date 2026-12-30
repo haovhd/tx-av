@@ -94,18 +94,40 @@ def pause(direct=False,retry=False):
     time.sleep(delay)
 
 def publish_checkpoint():
-    # An operator can change the switch while this batch is running.
+    # Preserve operator edits made while this batch was running. The local
+    # checkpoint is a derived catalogue update, so merge it field-by-field
+    # onto the newest remote catalogue instead of overwriting remote changes.
     import subprocess
     def git(*args):
         return subprocess.check_output(['git',*args],text=True).strip()
+    def run(*args):
+        return subprocess.run(['git',*args],cwd=ROOT,check=False)
+    def merge_catalogue(base_ref, remote_ref):
+        base=json.loads(subprocess.check_output(['git','show',f'{base_ref}:data/movies.json'],text=True))
+        remote=json.loads(subprocess.check_output(['git','show',f'{remote_ref}:data/movies.json'],text=True))
+        local=json.loads((ROOT/'data/movies.json').read_text(encoding='utf-8-sig'))
+        base_by={str(r.get('code','')).upper():r for r in base.get('items',[]) if r.get('code')}
+        local_by={str(r.get('code','')).upper():r for r in local.get('items',[]) if r.get('code')}
+        for rr in remote.get('items',[]):
+            code=str(rr.get('code','')).upper()
+            lr=local_by.get(code); br=base_by.get(code,{})
+            if not lr: continue
+            for k,v in lr.items():
+                if k == 'code' or v != br.get(k): rr[k]=v
+        remote['_scan_day']=local.get('_scan_day',remote.get('_scan_day',{}))
+        (ROOT/'data/movies.json').write_text(json.dumps(remote,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     for attempt in range(3):
-        if subprocess.run(['git','push','origin','HEAD:main']).returncode==0:return
+        if run('push','origin','HEAD:main').returncode==0:return
         git('fetch','--depth=2','origin','main')
         if git('rev-parse','HEAD')==git('rev-parse','FETCH_HEAD'):return
-        if git('diff','--name-only','HEAD^','FETCH_HEAD')!='.github/scan-switches.json':
-            raise RuntimeError('main changed outside scan switches; refusing to overwrite')
-        git('rebase','--onto','FETCH_HEAD','HEAD^')
-    raise RuntimeError('could not publish checkpoint')
+        changed=git('diff','--name-only','HEAD^','FETCH_HEAD').splitlines()
+        if changed == ['.github/scan-switches.json']:
+            if run('rebase','--onto','FETCH_HEAD','HEAD^').returncode==0: continue
+        merge_catalogue('HEAD^','FETCH_HEAD')
+        run('add','--','data/movies.json')
+        if run('commit','--amend','--no-edit').returncode != 0:
+            raise RuntimeError('could not amend merged checkpoint')
+    raise RuntimeError('could not publish checkpoint after preserving remote edits')
 
 def main():
     import collections
