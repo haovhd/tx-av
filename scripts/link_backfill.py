@@ -130,8 +130,8 @@ def main():
         print(message)
         if os.getenv('GITHUB_STEP_SUMMARY'):
             with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf8') as f:print(message,file=f)
-    if not targets or (used>=20 and not a.dry_run):
-        notice('无符合条件的影片' if not targets else '北京时间今日已达 20 轮上限')
+    if not targets or (used>=40 and not a.dry_run):
+        notice('无符合条件的影片' if not targets else '北京时间今日已达 40 轮上限')
         return 0
     if targets and not os.environ.get('JAVDB_COOKIE'):
         print('::error::缺少 JAVDB_COOKIE，已停止');return 2
@@ -209,7 +209,7 @@ def main():
         remaining,urls,cover,shot=inventory(rows,time.time())
         lines.extend([f'|启动可查 / 预计轮数|{due} / {(due+a.limit-1)//a.limit}|',
                       f'|缺详情 / 封面 / 预览|{urls} / {cover} / {shot}|',
-                      f'|剩余可查|{remaining}|',f'|今日轮次（北京）|{used+int(not a.dry_run)} / 20|'])
+                      f'|剩余可查|{remaining}|',f'|今日轮次（北京）|{used+int(not a.dry_run)} / 40|'])
         if sys.exc_info()[0]:lines[1]='任务中断，请检查步骤日志'
         elif stats['error'] and stats['error']==processed and not stop:lines[1]='全部检查失败'
         if batches:
@@ -222,7 +222,7 @@ def main():
     if stats['error']:
         print(f"::warning::{stats['error']} 条检查异常")
         if stats['error']==processed:return 1
-    if (remaining and not a.dry_run and not codes and not a.start and used+1<20
+    if (remaining and not a.dry_run and not codes and not a.start and used+1<40
             and os.getenv('GITHUB_OUTPUT') and quota(db,time.time())[0]==day):
         with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('more=true',file=f)
     return 0

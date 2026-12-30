@@ -7,9 +7,9 @@ on:
         type: boolean
         default: false
       rounds:
-        description: 最多连续轮数（1 为单次，最多 20；指定番号、偏移或只读时单轮）
+        description: 最多连续轮数（1 为单次，最多 40；指定番号、偏移或只读时单轮）
         type: number
-        default: 20
+        default: 40
       limit:
         description: 单次最多检查多少条缺链接影片（1-200，优先补下载链接）
         required: true
@@ -288,6 +288,266 @@ jobs:
     with:
       detail: false
       round: 20
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan21:
+    needs: scan20
+    if: inputs.auto_run && needs.scan20.outputs.more == 'true' && inputs.rounds >= 21
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 21
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan22:
+    needs: scan21
+    if: inputs.auto_run && needs.scan21.outputs.more == 'true' && inputs.rounds >= 22
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 22
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan23:
+    needs: scan22
+    if: inputs.auto_run && needs.scan22.outputs.more == 'true' && inputs.rounds >= 23
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 23
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan24:
+    needs: scan23
+    if: inputs.auto_run && needs.scan23.outputs.more == 'true' && inputs.rounds >= 24
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 24
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan25:
+    needs: scan24
+    if: inputs.auto_run && needs.scan24.outputs.more == 'true' && inputs.rounds >= 25
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 25
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan26:
+    needs: scan25
+    if: inputs.auto_run && needs.scan25.outputs.more == 'true' && inputs.rounds >= 26
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 26
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan27:
+    needs: scan26
+    if: inputs.auto_run && needs.scan26.outputs.more == 'true' && inputs.rounds >= 27
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 27
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan28:
+    needs: scan27
+    if: inputs.auto_run && needs.scan27.outputs.more == 'true' && inputs.rounds >= 28
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 28
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan29:
+    needs: scan28
+    if: inputs.auto_run && needs.scan28.outputs.more == 'true' && inputs.rounds >= 29
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 29
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan30:
+    needs: scan29
+    if: inputs.auto_run && needs.scan29.outputs.more == 'true' && inputs.rounds >= 30
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 30
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan31:
+    needs: scan30
+    if: inputs.auto_run && needs.scan30.outputs.more == 'true' && inputs.rounds >= 31
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 31
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan32:
+    needs: scan31
+    if: inputs.auto_run && needs.scan31.outputs.more == 'true' && inputs.rounds >= 32
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 32
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan33:
+    needs: scan32
+    if: inputs.auto_run && needs.scan32.outputs.more == 'true' && inputs.rounds >= 33
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 33
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan34:
+    needs: scan33
+    if: inputs.auto_run && needs.scan33.outputs.more == 'true' && inputs.rounds >= 34
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 34
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan35:
+    needs: scan34
+    if: inputs.auto_run && needs.scan34.outputs.more == 'true' && inputs.rounds >= 35
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 35
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan36:
+    needs: scan35
+    if: inputs.auto_run && needs.scan35.outputs.more == 'true' && inputs.rounds >= 36
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 36
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan37:
+    needs: scan36
+    if: inputs.auto_run && needs.scan36.outputs.more == 'true' && inputs.rounds >= 37
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 37
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan38:
+    needs: scan37
+    if: inputs.auto_run && needs.scan37.outputs.more == 'true' && inputs.rounds >= 38
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 38
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan39:
+    needs: scan38
+    if: inputs.auto_run && needs.scan38.outputs.more == 'true' && inputs.rounds >= 39
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 39
+      limit: ${{ inputs.limit }}
+      start: ${{ inputs.start }}
+      codes: ${{ inputs.codes || '' }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
+  scan40:
+    needs: scan39
+    if: inputs.auto_run && needs.scan39.outputs.more == 'true' && inputs.rounds >= 40
+    uses: ./.github/workflows/backfill-round.yml
+    with:
+      detail: false
+      round: 40
       limit: ${{ inputs.limit }}
       start: ${{ inputs.start }}
       codes: ${{ inputs.codes || '' }}
