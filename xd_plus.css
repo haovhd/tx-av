@@ -61,15 +61,21 @@
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::after { background:#fff!important;color:#182338!important;-webkit-text-fill-color:#182338!important;text-shadow:none!important;box-shadow:0 0 0 1px #dce3ed,0 4px 14px #17376022!important }
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::before { background:transparent!important;border-color:transparent!important;border-block-start-color:#fff!important;border-block-end-color:#fff!important;box-shadow:none!important }
 
-/* 收起时搜索栏仍保持可见，只隐藏排序和设置按钮。 */
-.header.ltx-menu-collapsed { transform:none; height:auto; transition:height .22s ease; pointer-events:auto }
-.header.ltx-menu-collapsed .search-wrap { display:flex!important; flex:1 1 240px; min-width:160px }
-.header.ltx-menu-collapsed .sort,
-.header.ltx-menu-collapsed .admin,
-.header.ltx-menu-collapsed .settings,
-.header.ltx-menu-collapsed .settings-btn,
-.header.ltx-menu-collapsed .btn-settings,
-.header.ltx-menu-collapsed [class*="setting"],
-.header.ltx-menu-collapsed [aria-label*="设置"],
-.header.ltx-menu-collapsed [title*="设置"] { display:none!important }
-.header:not(.ltx-menu-collapsed) { transition:height .22s ease }
+/* 仅手机端滚动时收起；电脑端始终保持完整菜单。 */
+@media (max-width:760px) {
+ .header.ltx-menu-collapsed { transform:none; height:auto; transition:height .22s ease; pointer-events:auto }
+ .header.ltx-menu-collapsed .search-wrap { display:flex!important; flex:1 1 240px; min-width:160px }
+ .header.ltx-menu-collapsed .sort,
+ .header.ltx-menu-collapsed .admin,
+ .header.ltx-menu-collapsed .settings,
+ .header.ltx-menu-collapsed .settings-btn,
+ .header.ltx-menu-collapsed .btn-settings,
+ .header.ltx-menu-collapsed [class*="setting"],
+ .header.ltx-menu-collapsed [aria-label*="设置"],
+ .header.ltx-menu-collapsed [title*="设置"] { display:none!important }
+ .header:not(.ltx-menu-collapsed) { transition:height .22s ease }
+}
+@media (min-width:761px) {
+ .header.ltx-menu-collapsed .search-wrap { display:flex!important }
+ .header.ltx-menu-collapsed .sort { display:flex!important }
+}
