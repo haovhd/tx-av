@@ -1,3 +1,5 @@
+05c298a chore: 自动更新作品数据 2026-12-30T01:13:09Z
+PASS review context, isolation, validation, legacy filename
 #!/usr/bin/env python3
 """Bounded read-only JavDB cookie probe; select every copyable link whose filename contains LTX."""
 import os,re,sys,urllib.parse,urllib.request,urllib.error,html as html_lib
@@ -22,22 +24,42 @@ def get(path,cookie):
  q=urllib.request.Request(BASE+path,headers={'User-Agent':UA,'Accept-Language':'zh-CN,zh;q=0.9','Cookie':cookie})
  with OPENER.open(q,timeout=30) as r:return r.read(2_000_000).decode('utf-8','replace')
 def visible(s):return html_lib.unescape(re.sub(r'<[^>]*>',' ',s))
+def valid_resource(link):
+ link=html_lib.unescape(link).strip()
+ decoded=urllib.parse.unquote(link)
+ if re.fullmatch(r'ed2k://\|file\|[^|\r\n]+\|[0-9]+\|[A-Fa-f0-9]{32}\|(?:h=[A-Za-z2-7]{32}\|)?/',decoded):return link
+ if decoded.startswith('magnet:?'):
+  xt=urllib.parse.parse_qs(urllib.parse.urlsplit(decoded).query).get('xt',[])
+  if any(re.fullmatch(r'urn:btih:(?:[A-Fa-f0-9]{40}|[A-Za-z2-7]{32})',x) for x in xt):return link
+ return ''
+
+def resource_name(link):
+ decoded=urllib.parse.unquote(html_lib.unescape(link))
+ if decoded.startswith('ed2k://'):
+  parts=decoded.split('|');return parts[2] if len(parts)>2 else ''
+ if decoded.startswith('magnet:?'):
+  return urllib.parse.parse_qs(urllib.parse.urlsplit(decoded).query).get('dn',[''])[0]
+ return ''
+
 def ltx_links(detail):
  found=[]
- # JavDB copy button stores ED2K/magnet link in data-clipboard-text.
+ # Normal resource buttons: keep requiring LTX in the filename/dn.
  for tag in re.findall(r'<button\b[^>]*>',detail,re.I):
   if not re.search(r'\bcopy-to-clipboard\b',tag,re.I):continue
   m=re.search(r'data-clipboard-text=["\']([^"\']+)["\']',tag,re.I)
   if not m:continue
-  link=html_lib.unescape(m.group(1));decoded=urllib.parse.unquote(link)
-  if decoded.startswith('ed2k://'):
-   parts=decoded.split('|');name=parts[2] if len(parts)>2 else decoded
-  elif decoded.startswith('magnet:?'):
-   params=urllib.parse.parse_qs(urllib.parse.urlsplit(decoded).query)
-   name=params.get('dn',[''])[0]
-  else:name=decoded
-  if re.search(r'LTX',name,re.I):found.append(link)
+  link=valid_resource(m.group(1))
+  if link and re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',resource_name(link),re.I):found.append(link)
+ # Review links often have no magnet dn. Accept only links from one review whose
+ # visible comment text explicitly contains the standalone LTX marker.
+ for review in re.findall(r'<dt\b[^>]*class=["\'][^"\']*\breview-item\b[^"\']*["\'][^>]*>(.*?)</dt>',detail,re.I|re.S):
+  content=re.search(r'<div\b[^>]*class=["\'][^"\']*\bcontent\b[^"\']*["\'][^>]*>(.*?)</div>',review,re.I|re.S)
+  if not content or not re.search(r'(?<![A-Z0-9])LTX(?![A-Z0-9])',visible(content.group(1)),re.I):continue
+  for raw in re.findall(r'data-clipboard-text=["\']([^"\']+)["\']',content.group(1),re.I):
+   link=valid_resource(raw)
+   if link:found.append(link)
  return list(dict.fromkeys(found))
+
 def detail_path(url):
     m=re.fullmatch(r'https://(?:www\.)?javdb\.com(/v/[a-zA-Z0-9]+)/?(?:[?#].*)?',str(url or '').strip(),re.I)
     return m[1] if m else None
