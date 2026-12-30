@@ -115,6 +115,7 @@ def main():
     ap.add_argument('--codes',default='')
     ap.add_argument('--dry-run',action='store_true')
     ap.add_argument('--publish-batches',action='store_true')
+    ap.add_argument('--diagnostic',action='store_true')
     a=ap.parse_args()
     if not 1<=a.limit<=200 or a.start<0:ap.error('limit 1-200, start >= 0')
     if a.publish_batches and DATA.resolve()!=(ROOT/'data/movies.json').resolve():return 2
@@ -122,6 +123,9 @@ def main():
     rows=db['items']
     if not isinstance(rows,list):raise ValueError('catalog items invalid')
     codes=list(dict.fromkeys(x.strip().upper() for x in a.codes.split(',') if x.strip()))
+    if a.diagnostic:
+        if not codes:print('::error::诊断模式必须填写指定番号');return 2
+        a.dry_run=True
     targets,cooling=select(rows,a.limit,a.start,codes,time.time())
     due,missing_urls,covers,shots=inventory(rows,time.time())
     day,used=quota(db,time.time())
@@ -167,7 +171,7 @@ def main():
                 for attempt in range(3):
                     pause(bool(detail_path(row.get('url'))),attempt>0)
                     if attempt:stats['retry']+=1
-                    try:r=probe_code(code,row.get('url'))
+                    try:r=probe_code(code,row.get('url'),a.diagnostic)
                     except OSError:r={'status':'error','category':'request_failed'}
                     if r.get('category') not in TRANSIENT:break
             category=r.get('category','unknown')

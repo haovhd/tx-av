@@ -27,6 +27,11 @@ on:
         required: false
         default: ''
         type: string
+      diagnostic:
+        description: 诊断指定番号的页面大小和评论结构（强制只读）
+        required: true
+        default: false
+        type: boolean
       dry_run:
         description: 只检查不写回数据库（默认关闭：补链后提交 main）
         required: true
@@ -47,6 +52,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -61,6 +67,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -75,6 +82,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -89,6 +97,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -103,6 +112,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -117,6 +127,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -131,6 +142,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -145,6 +157,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -159,6 +172,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -173,6 +187,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -187,6 +202,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -201,6 +217,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -215,6 +232,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -229,6 +247,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -243,6 +262,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -257,6 +277,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -271,6 +292,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -285,6 +307,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -299,6 +322,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -313,6 +337,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -327,6 +352,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -341,6 +367,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -355,6 +382,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -369,6 +397,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -383,6 +412,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -397,6 +427,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -411,6 +442,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -425,6 +457,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -439,6 +472,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -453,6 +487,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -467,6 +502,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -481,6 +517,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -495,6 +532,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -509,6 +547,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -523,6 +562,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -537,6 +577,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -551,6 +592,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -565,6 +607,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -579,6 +622,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
@@ -593,6 +637,7 @@ jobs:
       limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
       start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
       codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      diagnostic: ${{ github.event_name == 'schedule' && false || inputs.diagnostic }}
       dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}

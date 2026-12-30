@@ -8,6 +8,7 @@ on:
       limit: {type: string, required: true}
       start: {type: string, required: true}
       codes: {type: string, required: false}
+      diagnostic: {type: boolean, required: true}
       dry_run: {type: boolean, required: true}
     secrets:
       JAVDB_COOKIE: {required: true}
@@ -67,11 +68,13 @@ jobs:
           BACKFILL_LIMIT: ${{ inputs.limit }}
           BACKFILL_START: ${{ inputs.start }}
           BACKFILL_CODES: ${{ inputs.codes }}
+          BACKFILL_DIAGNOSTIC: ${{ inputs.diagnostic }}
           BACKFILL_DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
           args=(--limit "$BACKFILL_LIMIT" --start "$BACKFILL_START" --codes "$BACKFILL_CODES")
           if [ "$BACKFILL_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ "$BACKFILL_DIAGNOSTIC" = "true" ]; then args+=(--diagnostic --dry-run); fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if [ "$DETAIL_MODE" = true ]; then
