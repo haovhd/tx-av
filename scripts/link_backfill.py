@@ -1,6 +1,3 @@
-next_request_in=8.0s
-next_request_in=8.0s
-next_request_in=15.0s
 #!/usr/bin/env python3
 """Bounded JavDB LTX link backfill; prioritizes newest missing-link catalogue entries."""
 import argparse, json, os, pathlib, random, re, sys, time
