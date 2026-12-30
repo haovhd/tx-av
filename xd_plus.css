@@ -61,15 +61,9 @@
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::after { background:#fff!important;color:#182338!important;-webkit-text-fill-color:#182338!important;text-shadow:none!important;box-shadow:0 0 0 1px #dce3ed,0 4px 14px #17376022!important }
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::before { background:transparent!important;border-color:transparent!important;border-block-start-color:#fff!important;border-block-end-color:#fff!important;box-shadow:none!important }
 
-/* 保留截图中的整行顶部按钮；只折叠下方搜索与排序行。 */
-.header.ltx-menu-collapsed {
-  transform: none;
-  height: auto;
-  transition: height .22s ease;
-  pointer-events: auto;
-}
+/* 保留截图中的整行顶部按钮；收起时额外隐藏设置按钮。 */
+.header.ltx-menu-collapsed { transform:none; height:auto; transition:height .22s ease; pointer-events:auto }
 .header.ltx-menu-collapsed .search-wrap,
-.header.ltx-menu-collapsed .sort {
-  display: none !important;
-}
-.header:not(.ltx-menu-collapsed) { transition: height .22s ease; }
+.header.ltx-menu-collapsed .sort,
+.header.ltx-menu-collapsed .admin { display:none!important }
+.header:not(.ltx-menu-collapsed) { transition:height .22s ease }
