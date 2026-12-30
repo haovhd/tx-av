@@ -148,3 +148,23 @@
  #app .header > .sort + .random { margin-left:8px!important }
  #app .header .lang-desk .menu[role=listbox] { right:8px!important; width:min(190px,calc(100vw - 16px))!important }
 }
+
+/* 明确分成左、中、右三组，覆盖主题按钮原有的第二个 auto margin。 */
+#app .header > .brand { order:0!important; align-self:center!important }
+#app .header > .search-wrap { order:1!important; align-self:center!important }
+#app .header > .sort { order:2!important; align-self:center!important }
+#app .header > .sort + .random { order:997!important; margin-left:auto!important }
+#app .header > :is(.random,.want,.submit,.admin,.prefs,.lang-desk,#tx-theme,.jasna-account-link) {
+ order:997!important; align-self:center!important;
+}
+#app .header > :is(#tx-theme,.jasna-account-link) { margin-left:0!important }
+/* 语言菜单右边缘与语言按钮对齐：右侧还有主题、账号及三段间距。 */
+#app .header .lang-desk .menu[role=listbox] { right:96px!important; left:auto!important }
+@media(max-width:760px){
+ #app .header > .sort + .random { margin-left:8px!important }
+ #app .header .lang-desk .menu[role=listbox] { right:8px!important }
+}
+#app .header > #tx-theme { order:998!important }
+#app .header > .jasna-account-link { order:999!important }
+html body #app .header > #tx-theme { order:998!important }
+html body #app .header > a.jasna-account-link { order:999!important }

@@ -294,14 +294,37 @@
     document.addEventListener('focusout', function (e) { hide(targetOf(e.target)); });
   }
 
+  function installHeaderGrouping() {
+    var header = document.querySelector('.header');
+    if (!header) return;
+    if (header.__ltxGroupReady) return;
+    header.__ltxGroupReady = true;
+    var theme = header.querySelector(':scope > #tx-theme');
+    var account = header.querySelector(':scope > .jasna-account-link');
+    if (theme) { theme.style.setProperty('order','998','important'); header.appendChild(theme); }
+    if (account) { account.style.setProperty('order','999','important'); header.appendChild(account); }
+    function placeLanguageMenu() {
+      var trigger = header.querySelector('.lang-desk .trigger');
+      var menu = header.querySelector('.lang-desk .menu[role="listbox"]');
+      if (!trigger || !menu) return;
+      var button = trigger.getBoundingClientRect(), width = Math.min(190, innerWidth - 24);
+      menu.style.left = Math.max(12, Math.min(innerWidth - width - 12, button.right - width)) + 'px';
+      menu.style.right = 'auto'; menu.style.top = Math.max(58, header.getBoundingClientRect().bottom) + 'px';
+    }
+    document.addEventListener('click', function (event) {
+      if (event.target.closest('.header .lang-desk .trigger')) requestAnimationFrame(placeLanguageMenu);
+    });
+    new MutationObserver(function () { requestAnimationFrame(placeLanguageMenu); }).observe(header, { childList:true, subtree:true });
+    addEventListener('resize', placeLanguageMenu);
+  }
 
   function boot() {
     if (new URLSearchParams(location.search).get('movie')) {
       if (window.txLibrary) renderMovie(); else window.addEventListener('tx-library-ready', renderMovie, { once: true });
       return;
     }
-    addButton(); installSortTooltips();
-    new MutationObserver(function () { addButton(); }).observe(document.body, { childList: true, subtree: true });
+    addButton(); installSortTooltips(); installHeaderGrouping();
+    new MutationObserver(function () { addButton(); installHeaderGrouping(); }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
