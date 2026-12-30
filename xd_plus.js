@@ -271,12 +271,35 @@
   }
 
 
+  function installSortTooltips() {
+    if (document.__ltxSortTips) return;
+    document.__ltxSortTips = true;
+    var tip = el('div', 'tx-sort-tip');
+    tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+    var active = null;
+    function targetOf(node) { return node && node.closest ? node.closest('.header .sort .opt') : null; }
+    function show(target) {
+      if (!target) return; active = target;
+      tip.textContent = target.getAttribute('data-tip') || target.getAttribute('title') || target.getAttribute('aria-label') || '';
+      if (!tip.textContent) return;
+      var box = target.getBoundingClientRect();
+      tip.style.left = Math.max(20, Math.min(innerWidth - 20, box.left + box.width / 2)) + 'px';
+      tip.style.top = Math.max(66, Math.min(innerHeight - 44, box.bottom + 8)) + 'px';
+      tip.classList.add('show');
+    }
+    function hide(target) { if (!target || active === target) { active = null; tip.classList.remove('show'); } }
+    document.addEventListener('pointerover', function (e) { var t = targetOf(e.target); if (t && !t.contains(e.relatedTarget)) show(t); });
+    document.addEventListener('pointerout', function (e) { var t = targetOf(e.target); if (t && !t.contains(e.relatedTarget)) hide(t); });
+    document.addEventListener('focusin', function (e) { show(targetOf(e.target)); });
+    document.addEventListener('focusout', function (e) { hide(targetOf(e.target)); });
+  }
+
   function boot() {
     if (new URLSearchParams(location.search).get('movie')) {
       if (window.txLibrary) renderMovie(); else window.addEventListener('tx-library-ready', renderMovie, { once: true });
       return;
     }
-    addButton();
+    addButton(); installSortTooltips();
     new MutationObserver(function () { addButton(); }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

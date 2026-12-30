@@ -70,7 +70,7 @@
 }
 #app .header::-webkit-scrollbar { display:none }
 #app .header .brand { order:-2; flex:none; width:auto; margin:0; padding:0 4px; border:0 }
-#app .header .search-wrap { order:-1; position:relative; flex:1 1 300px; min-width:clamp(148px,20vw,240px); max-width:360px }
+#app .header .search-wrap { order:-1; position:relative; flex:1 1 260px; min-width:clamp(148px,20vw,240px); max-width:330px }
 #app .header .search { min-width:0; height:40px; padding-right:38px }
 #app .header .sort { order:0; flex:none; max-width:none }
 #app .header > :not(.search-wrap) { flex-shrink:0 }
@@ -81,6 +81,31 @@
   width:min(320px,calc(100vw - 24px)); max-height:calc(100dvh - 80px); overflow-y:auto;
 }
 #app .header .search-wrap .suggest { left:clamp(12px,15vw,190px); right:auto; min-width:0; width:min(360px,80vw) }
+
+/* 笔记本紧凑模式：缩小功能按钮，给搜索与弹层留出空间。 */
+#app .header { gap:6px }
+#app .header :is(.random,.want,.submit .trigger,#xd-upd,#xd-sub,#xdp-open) {
+  height:36px!important; min-width:34px!important; gap:4px!important; padding:0 9px!important;
+  font-size:13px!important;
+}
+#app .header :is(.admin,.prefs>.trigger,.lang-desk>.trigger,#tx-theme,.jasna-account-link) {
+  width:36px!important; height:36px!important; min-width:36px!important; padding:0!important;
+}
+#app .header .sort { height:36px!important; padding:2px!important }
+#app .header .sort .opt { min-width:28px!important; height:30px!important; padding:0 6px!important }
+#app .header .search-wrap { flex:1 1 260px; min-width:180px; max-width:330px }
+/* 排序提示挂在 body，不受横向滚动 header 裁切。 */
+#app .header .sort .opt::before,#app .header .sort .opt::after { display:none!important }
+.tx-sort-tip {
+ position:fixed; z-index:2147483001; max-width:min(260px,calc(100vw - 24px));
+ color:var(--text); background:#2b2d35; border:1px solid var(--line-strong);
+ border-radius:8px; padding:6px 10px; font-size:var(--text-xs); line-height:1.4;
+ white-space:nowrap; pointer-events:none; opacity:0; translate:-50% -4px;
+ transition:opacity .12s,translate .12s; box-shadow:0 6px 20px #00000073;
+}
+.tx-sort-tip.show { opacity:1; translate:-50% 0 }
+:root[data-theme=light] .tx-sort-tip { background:#fff; color:#182338; box-shadow:0 3px 14px #17376022 }
+
 @media(max-width:760px){
   #app .header { gap:6px; padding:0 8px!important }
   #app .header .brand .name { display:none }
