@@ -58,25 +58,25 @@
 #xdp-zoom img{max-width:96vw;max-height:94vh;object-fit:contain;cursor:zoom-out;transition:transform .05s linear;user-select:none}
 #xdp-zoom-tip{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);color:#9aa4b2;font-size:12px;background:rgba(10,14,20,.7);padding:6px 14px;border-radius:999px}
 .xdp-dstage img{cursor:zoom-in}
-:root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::after {
-  background: #fff !important; color: #182338 !important; -webkit-text-fill-color: #182338 !important;
-  text-shadow: none !important; box-shadow: 0 0 0 1px #dce3ed, 0 4px 14px #17376022 !important;
-}
-:root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::before {
-  background: transparent !important; border-color: transparent !important;
-  border-block-start-color: #fff !important; border-block-end-color: #fff !important; box-shadow: none !important;
-}
+:root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::after { background:#fff!important;color:#182338!important;-webkit-text-fill-color:#182338!important;text-shadow:none!important;box-shadow:0 0 0 1px #dce3ed,0 4px 14px #17376022!important }
+:root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::before { background:transparent!important;border-color:transparent!important;border-block-start-color:#fff!important;border-block-end-color:#fff!important;box-shadow:none!important }
 
-/* Scroll-away toolbar; home logo remains available to restore it. */
+/* 保留顶部品牌栏，只折叠搜索、排序和其它下方工具。 */
 .header.ltx-menu-collapsed {
-  transform: translateY(calc(-100% + 8px));
-  transition: transform .22s ease;
-  pointer-events: none;
+  transform: none;
+  height: var(--header-h);
+  transition: height .22s ease;
+  pointer-events: auto;
+}
+.header.ltx-menu-collapsed > :not(.brand) {
+  display: none !important;
 }
 .header.ltx-menu-collapsed .brand {
-  transform: translateY(calc(100% - 8px));
+  transform: none;
+  width: 100%;
+  border-right: 0;
+  margin: 0;
   pointer-events: auto;
-  transition: transform .22s ease;
 }
 .header:not(.ltx-menu-collapsed),
-.header:not(.ltx-menu-collapsed) .brand { transition: transform .22s ease; }
+.header:not(.ltx-menu-collapsed) .brand { transition: height .22s ease, transform .22s ease; }
