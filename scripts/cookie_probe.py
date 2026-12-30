@@ -1,5 +1,3 @@
-05c298a chore: 自动更新作品数据 2026-12-30T01:13:09Z
-PASS review context, isolation, validation, legacy filename
 #!/usr/bin/env python3
 """Bounded read-only JavDB cookie probe; select every copyable link whose filename contains LTX."""
 import os,re,sys,urllib.parse,urllib.request,urllib.error,html as html_lib
