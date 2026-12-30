@@ -3,6 +3,7 @@ on:
   workflow_call:
     inputs:
       detail: {type: boolean, required: true}
+      manual_run: {type: boolean, required: true}
       round: {type: number, required: true}
       limit: {type: string, required: true}
       start: {type: string, required: true}
@@ -56,7 +57,7 @@ jobs:
               print(key + ('：开启' if enabled else '：关闭，仅允许手动首轮'),file=f)
           PYTHON
       - name: 扫描并每 20 条校验推送（含尾批）
-        if: inputs.round == 1 || steps.gate.outputs.enabled == 'true' 
+        if: (inputs.round == 1 && inputs.manual_run) || steps.gate.outputs.enabled == 'true' 
         id: scan
         env:
           JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}

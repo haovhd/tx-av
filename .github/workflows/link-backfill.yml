@@ -1,5 +1,7 @@
 name: JavDB LTX 磁力补链
 on:
+  schedule:
+    - cron: '0 22 * * *' # 北京时间每天 06:00
   workflow_dispatch:
     inputs:
       auto_run:
@@ -40,517 +42,557 @@ jobs:
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 1
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan2:
     needs: scan1
-    if: inputs.auto_run && needs.scan1.outputs.more == 'true' && inputs.rounds >= 2
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan1.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 2)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 2
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan3:
     needs: scan2
-    if: inputs.auto_run && needs.scan2.outputs.more == 'true' && inputs.rounds >= 3
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan2.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 3)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 3
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan4:
     needs: scan3
-    if: inputs.auto_run && needs.scan3.outputs.more == 'true' && inputs.rounds >= 4
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan3.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 4)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 4
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan5:
     needs: scan4
-    if: inputs.auto_run && needs.scan4.outputs.more == 'true' && inputs.rounds >= 5
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan4.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 5)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 5
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan6:
     needs: scan5
-    if: inputs.auto_run && needs.scan5.outputs.more == 'true' && inputs.rounds >= 6
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan5.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 6)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 6
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan7:
     needs: scan6
-    if: inputs.auto_run && needs.scan6.outputs.more == 'true' && inputs.rounds >= 7
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan6.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 7)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 7
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan8:
     needs: scan7
-    if: inputs.auto_run && needs.scan7.outputs.more == 'true' && inputs.rounds >= 8
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan7.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 8)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 8
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan9:
     needs: scan8
-    if: inputs.auto_run && needs.scan8.outputs.more == 'true' && inputs.rounds >= 9
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan8.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 9)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 9
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan10:
     needs: scan9
-    if: inputs.auto_run && needs.scan9.outputs.more == 'true' && inputs.rounds >= 10
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan9.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 10)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 10
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan11:
     needs: scan10
-    if: inputs.auto_run && needs.scan10.outputs.more == 'true' && inputs.rounds >= 11
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan10.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 11)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 11
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan12:
     needs: scan11
-    if: inputs.auto_run && needs.scan11.outputs.more == 'true' && inputs.rounds >= 12
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan11.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 12)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 12
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan13:
     needs: scan12
-    if: inputs.auto_run && needs.scan12.outputs.more == 'true' && inputs.rounds >= 13
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan12.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 13)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 13
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan14:
     needs: scan13
-    if: inputs.auto_run && needs.scan13.outputs.more == 'true' && inputs.rounds >= 14
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan13.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 14)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 14
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan15:
     needs: scan14
-    if: inputs.auto_run && needs.scan14.outputs.more == 'true' && inputs.rounds >= 15
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan14.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 15)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 15
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan16:
     needs: scan15
-    if: inputs.auto_run && needs.scan15.outputs.more == 'true' && inputs.rounds >= 16
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan15.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 16)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 16
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan17:
     needs: scan16
-    if: inputs.auto_run && needs.scan16.outputs.more == 'true' && inputs.rounds >= 17
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan16.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 17)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 17
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan18:
     needs: scan17
-    if: inputs.auto_run && needs.scan17.outputs.more == 'true' && inputs.rounds >= 18
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan17.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 18)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 18
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan19:
     needs: scan18
-    if: inputs.auto_run && needs.scan18.outputs.more == 'true' && inputs.rounds >= 19
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan18.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 19)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 19
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan20:
     needs: scan19
-    if: inputs.auto_run && needs.scan19.outputs.more == 'true' && inputs.rounds >= 20
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan19.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 20)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 20
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan21:
     needs: scan20
-    if: inputs.auto_run && needs.scan20.outputs.more == 'true' && inputs.rounds >= 21
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan20.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 21)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 21
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan22:
     needs: scan21
-    if: inputs.auto_run && needs.scan21.outputs.more == 'true' && inputs.rounds >= 22
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan21.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 22)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 22
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan23:
     needs: scan22
-    if: inputs.auto_run && needs.scan22.outputs.more == 'true' && inputs.rounds >= 23
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan22.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 23)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 23
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan24:
     needs: scan23
-    if: inputs.auto_run && needs.scan23.outputs.more == 'true' && inputs.rounds >= 24
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan23.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 24)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 24
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan25:
     needs: scan24
-    if: inputs.auto_run && needs.scan24.outputs.more == 'true' && inputs.rounds >= 25
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan24.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 25)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 25
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan26:
     needs: scan25
-    if: inputs.auto_run && needs.scan25.outputs.more == 'true' && inputs.rounds >= 26
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan25.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 26)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 26
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan27:
     needs: scan26
-    if: inputs.auto_run && needs.scan26.outputs.more == 'true' && inputs.rounds >= 27
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan26.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 27)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 27
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan28:
     needs: scan27
-    if: inputs.auto_run && needs.scan27.outputs.more == 'true' && inputs.rounds >= 28
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan27.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 28)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 28
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan29:
     needs: scan28
-    if: inputs.auto_run && needs.scan28.outputs.more == 'true' && inputs.rounds >= 29
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan28.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 29)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 29
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan30:
     needs: scan29
-    if: inputs.auto_run && needs.scan29.outputs.more == 'true' && inputs.rounds >= 30
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan29.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 30)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 30
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan31:
     needs: scan30
-    if: inputs.auto_run && needs.scan30.outputs.more == 'true' && inputs.rounds >= 31
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan30.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 31)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 31
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan32:
     needs: scan31
-    if: inputs.auto_run && needs.scan31.outputs.more == 'true' && inputs.rounds >= 32
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan31.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 32)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 32
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan33:
     needs: scan32
-    if: inputs.auto_run && needs.scan32.outputs.more == 'true' && inputs.rounds >= 33
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan32.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 33)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 33
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan34:
     needs: scan33
-    if: inputs.auto_run && needs.scan33.outputs.more == 'true' && inputs.rounds >= 34
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan33.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 34)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 34
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan35:
     needs: scan34
-    if: inputs.auto_run && needs.scan34.outputs.more == 'true' && inputs.rounds >= 35
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan34.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 35)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 35
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan36:
     needs: scan35
-    if: inputs.auto_run && needs.scan35.outputs.more == 'true' && inputs.rounds >= 36
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan35.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 36)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 36
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan37:
     needs: scan36
-    if: inputs.auto_run && needs.scan36.outputs.more == 'true' && inputs.rounds >= 37
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan36.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 37)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 37
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan38:
     needs: scan37
-    if: inputs.auto_run && needs.scan37.outputs.more == 'true' && inputs.rounds >= 38
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan37.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 38)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 38
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan39:
     needs: scan38
-    if: inputs.auto_run && needs.scan38.outputs.more == 'true' && inputs.rounds >= 39
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan38.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 39)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 39
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
   scan40:
     needs: scan39
-    if: inputs.auto_run && needs.scan39.outputs.more == 'true' && inputs.rounds >= 40
+    if: (github.event_name == 'schedule' || inputs.auto_run) && needs.scan39.outputs.more == 'true' && (github.event_name == 'schedule' || inputs.rounds >= 40)
     uses: ./.github/workflows/backfill-round.yml
     with:
       detail: false
+      manual_run: ${{ github.event_name == 'workflow_dispatch' }}
       round: 40
-      limit: ${{ inputs.limit }}
-      start: ${{ inputs.start }}
-      codes: ${{ inputs.codes || '' }}
-      dry_run: ${{ inputs.dry_run }}
+      limit: ${{ github.event_name == 'schedule' && '200' || inputs.limit }}
+      start: ${{ github.event_name == 'schedule' && '0' || inputs.start }}
+      codes: ${{ github.event_name == 'schedule' && '' || inputs.codes || '' }}
+      dry_run: ${{ github.event_name == 'schedule' && false || inputs.dry_run }}
     secrets:
       JAVDB_COOKIE: ${{ secrets.JAVDB_COOKIE }}
