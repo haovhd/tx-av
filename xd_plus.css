@@ -131,3 +131,20 @@
   #app .header :is(button,a):not(.home) span:not(.mark) { display:none }
   #app .header .search-wrap .suggest { left:12px; width:calc(100vw - 24px) }
 }
+
+/* 功能区整体靠右：随机开始到语言、主题、账号保持为一组。 */
+#app .header > .sort + .random { margin-left:auto!important }
+#app .header > :is(.random,.want,.submit,.admin,.prefs,.lang-desk,#tx-theme,.jasna-account-link) { flex-shrink:0!important }
+/* 语言下拉使用独立紧凑面板，避免被通用 listbox 规则拉满整屏。 */
+#app .header .lang-desk .menu[role=listbox] {
+ position:fixed!important; top:58px!important; right:54px!important; left:auto!important;
+ width:190px!important; min-width:190px!important; max-width:calc(100vw - 24px)!important;
+ height:auto!important; max-height:calc(100dvh - 76px)!important; margin:0!important;
+ padding:5px!important; overflow-y:auto!important; z-index:2147483002!important;
+ border-radius:12px!important; box-shadow:0 12px 32px #0008!important;
+}
+#app .header .lang-desk .menu[role=listbox] .option { width:100%!important }
+@media(max-width:760px){
+ #app .header > .sort + .random { margin-left:8px!important }
+ #app .header .lang-desk .menu[role=listbox] { right:8px!important; width:min(190px,calc(100vw - 16px))!important }
+}

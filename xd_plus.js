@@ -294,6 +294,7 @@
     document.addEventListener('focusout', function (e) { hide(targetOf(e.target)); });
   }
 
+
   function boot() {
     if (new URLSearchParams(location.search).get('movie')) {
       if (window.txLibrary) renderMovie(); else window.addEventListener('tx-library-ready', renderMovie, { once: true });
