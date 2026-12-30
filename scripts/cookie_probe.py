@@ -93,6 +93,22 @@ def probe_code(code,url='',diagnostic=False):
         title=visible(h[1]).strip()
         if not exact.match(title):return None
         links=ltx_links(page)
+        review_path=''
+        tab=re.search(r'<[^>]*class=["\'][^"\']*\breview-tab\b[^"\']*["\'][^>]*\bdata-url=["\']([^"\']+)["\']',page,re.I)
+        if tab:
+            review_path=html_lib.unescape(tab.group(1))
+        if not review_path:
+            review_path=path.rstrip('/')+'/reviews/lastest'
+        parts=urllib.parse.urlsplit(review_path)
+        allowed_prefix=path.rstrip('/')+'/reviews/'
+        if (not parts.scheme and not parts.netloc and parts.path.startswith(allowed_prefix)
+                and not re.search(r'[\r\n]',review_path)):
+            try:
+                review_page=checked_page(review_path,cook,diagnostic)
+                links+=ltx_links(review_page)
+            except urllib.error.HTTPError as e:
+                if e.code not in (404,410):raise
+        links=list(dict.fromkeys(links))
         if diagnostic:print('诊断 LTX有效链接=%d'%len(links),flush=True)
         return dict(status='ok',url=BASE+path,links=links,magnets=len(links))
     try:
