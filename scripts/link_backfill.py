@@ -1,3 +1,6 @@
+next_request_in=8.0s
+next_request_in=8.0s
+next_request_in=15.0s
 #!/usr/bin/env python3
 """Bounded JavDB LTX link backfill; prioritizes newest missing-link catalogue entries."""
 import argparse, json, os, pathlib, random, re, sys, time
@@ -88,7 +91,7 @@ def checkpoint(db,changed,publish,end):
     publish_checkpoint()
 
 def pause(direct=False,retry=False):
-    delay=random.uniform(*( (15,30) if retry else (5,8) if direct else (8,12) ))
+    delay=random.uniform(*( (15,30) if retry else (8,12) ))
     print(f'next_request_in={delay:.1f}s',flush=True)
     time.sleep(delay)
 
