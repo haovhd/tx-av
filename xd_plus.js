@@ -270,36 +270,14 @@
     b.addEventListener('click', openPanel); var anchor = document.querySelector('.header button.want') || rand.nextSibling; anchor.parentElement.insertBefore(b, anchor);
   }
 
-  function installMenuCollapse() {
-    var header = document.querySelector('.header'), home = document.querySelector('.header .home');
-    if (!header || !home || header.__ltxMenuCollapseReady) return;
-    header.__ltxMenuCollapseReady = true;
-    var collapsed = false, lastY = window.scrollY || 0, ticking = false;
-    var mobile = window.matchMedia('(max-width: 760px)');
-    function setCollapsed(value) {
-      collapsed = !!value && mobile.matches;
-      header.classList.toggle('ltx-menu-collapsed', collapsed);
-      home.setAttribute('aria-expanded', String(!collapsed));
-    }
-    function onScroll() {
-      if (!mobile.matches) { setCollapsed(false); lastY = window.scrollY || 0; return; }
-      if (ticking) return; ticking = true;
-      window.requestAnimationFrame(function () { var y = window.scrollY || document.documentElement.scrollTop || 0; if (y > 72 && y > lastY + 3) setCollapsed(true); lastY = y; ticking = false; });
-    }
-    function onViewportChange() { if (!mobile.matches) setCollapsed(false); lastY = window.scrollY || 0; }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
-    if (mobile.addEventListener) mobile.addEventListener('change', onViewportChange); else mobile.addListener(onViewportChange);
-    home.addEventListener('click', function (event) { if (!collapsed) return; event.preventDefault(); setCollapsed(false); lastY = window.scrollY || 0; });
-  }
 
   function boot() {
     if (new URLSearchParams(location.search).get('movie')) {
       if (window.txLibrary) renderMovie(); else window.addEventListener('tx-library-ready', renderMovie, { once: true });
       return;
     }
-    addButton(); installMenuCollapse();
-    new MutationObserver(function () { addButton(); installMenuCollapse(); }).observe(document.body, { childList: true, subtree: true });
+    addButton();
+    new MutationObserver(function () { addButton(); }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
