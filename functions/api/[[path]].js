@@ -237,7 +237,7 @@ export async function onRequest(context) {
             if(/^urn:btih:(?:[0-9a-f]{40}|[a-z2-7]{32})$/i.test(xt)){name=q.get('dn')||'';identity='bt-'+xt.slice(9).toLowerCase()}
           }
         }
-        const match=/(?:^|[^a-z0-9])([a-z]{2,10})[-_ ]?(\d{2,7})(?![a-z0-9])/i.exec(name);
+        const match=/(?:^|[^a-z0-9])((?=[a-z0-9]{2,10}[-_ ]?\d{2,7}(?![a-z0-9]))(?=[a-z0-9]*[a-z])[a-z0-9]{2,10})[-_ ]?(\d{2,7})(?![a-z0-9])/i.exec(name);
         const code=String(row?.code||row?.value||(match?match[1]+'-'+match[2]:'')).trim().toUpperCase();
         if(!identity||! /^[A-Z0-9]{2,10}(?:-[A-Z0-9]{1,10}){1,3}$/.test(code)){unrecognized.push(link.slice(0,4096));continue;}
         const id=identity;
