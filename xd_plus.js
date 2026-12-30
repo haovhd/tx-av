@@ -14,13 +14,13 @@
     return e;
   }
   function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    return String(s == null ? '' : s).replace(/[&<>\"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c];
     });
   }
   function small(url, w) {
     if (!url) return '';
-    return url.replace(/w=\d+/, 'w=' + (w || 360));
+    return url.replace(/w=\\d+/, 'w=' + (w || 360));
   }
   function num(v){v=parseFloat(v)||0;return v?(Math.round(v*10)/10).toFixed(1):'-';}
   function hasSub(it) { return !!(it.subtitle && String(it.subtitle).trim()); }
@@ -49,12 +49,12 @@
   function card(it, badge) {
     var c = el('div', 'xdp-card');
     c.innerHTML =
-      '<div class="cv"><img loading="lazy" decoding="async" src="' + small(it.cover, 360) + '" alt="" onerror="this.style.opacity=.15">' +
-        '<div class="tags">' + (hasSub(it) ? '<span class="tg">中字</span>' : '') +
-        (badge ? '<span class="tg sc">' + esc(badge) + '</span>' : '') + '</div></div>' +
-      '<div class="meta"><div class="cd">' + esc(it.code || '') + '</div>' +
-      '<div class="ti">' + esc(title(it)) + '</div>' +
-      '<div class="sub"><span>' + esc((it.actors || [])[0] || '') + '</span><span>★ ' +
+      '<div class=\"cv\"><img loading=\"lazy\" decoding=\"async\" src=\"' + small(it.cover, 360) + '\" alt=\"\" onerror=\"this.style.opacity=.15\">' +
+        '<div class=\"tags\">' + (hasSub(it) ? '<span class=\"tg\">中字</span>' : '') +
+        (badge ? '<span class=\"tg sc\">' + esc(badge) + '</span>' : '') + '</div></div>' +
+      '<div class=\"meta\"><div class=\"cd\">' + esc(it.code || '') + '</div>' +
+      '<div class=\"ti\">' + esc(title(it)) + '</div>' +
+      '<div class=\"sub\"><span>' + esc((it.actors || [])[0] || '') + '</span><span>★ ' +
       num(it.score || it.rawScore) + '</span></div></div>';
     c.addEventListener('click', function () { openDetail(it); });
     return c;
@@ -78,7 +78,6 @@
       var j = Math.floor(rnd() * (i + 1));
       var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
     }
-    // 优先近两年的作品
     arr.sort(function (a, b) {
       var ya = parseInt(year(a) || 0), yb = parseInt(year(b) || 0);
       return yb - ya;
@@ -158,23 +157,20 @@
     if ($('#xdp-mask')) return;
     var mask = el('div', ''); mask.id = 'xdp-mask';
     mask.innerHTML =
-      '<div id="xdp"><div class="xdp-top">' +
-      '<div class="xdp-title">发现</div>' +
-      '<div class="xdp-tabs">' +
-      '<button class="xdp-tab on" data-tab="daily">每日推荐</button>' +
-      '<button class="xdp-tab" data-tab="rank">热门榜</button>' +
-      
-      '</div><button class="xdp-close" title="关闭">✕</button></div>' +
-      '<div id="xdp-body"></div></div>';
+      '<div id=\"xdp\"><div class=\"xdp-top\">' +
+      '<div class=\"xdp-title\">发现</div>' +
+      '<div class=\"xdp-tabs\">' +
+      '<button class=\"xdp-tab on\" data-tab=\"daily\">每日推荐</button>' +
+      '<button class=\"xdp-tab\" data-tab=\"rank\">热门榜</button>' +
+      '</div><button class=\"xdp-close\" title=\"关闭\">✕</button></div>' +
+      '<div id=\"xdp-body\"></div></div>';
     document.body.appendChild(mask);
     mask.addEventListener('click', function (e) { if (e.target === mask) closePanel(); });
     $('.xdp-close', mask).addEventListener('click', closePanel);
     Array.prototype.forEach.call(mask.querySelectorAll('.xdp-tab'), function (b) {
       b.addEventListener('click', function () {
         Array.prototype.forEach.call(mask.querySelectorAll('.xdp-tab'), function (x) { x.classList.remove('on'); });
-        b.classList.add('on');
-        state.tab = b.getAttribute('data-tab');
-        renderPanel();
+        b.classList.add('on'); state.tab = b.getAttribute('data-tab'); renderPanel();
       });
     });
   }
@@ -182,32 +178,21 @@
   function renderPanel() {
     var body = $('#xdp-body');
     if (!body) return;
-    body.innerHTML = '<div class="xdp-empty">加载中…</div>';
+    body.innerHTML = '<div class=\"xdp-empty\">加载中…</div>';
     loadData(function () {
       if (state.tab === 'daily') {
-        var picks = dailyPicks(12);
-        body.innerHTML = '';
-        var g = el('div', 'xdp-grid');
-        picks.forEach(function (it, i) { g.appendChild(card(it, '#' + (i + 1))); });
-        body.appendChild(g);
+        var picks = dailyPicks(12); body.innerHTML = ''; var g = el('div', 'xdp-grid');
+        picks.forEach(function (it, i) { g.appendChild(card(it, '#' + (i + 1))); }); body.appendChild(g);
       } else if (state.tab === 'rank') {
-        var top = ranking(60);
-        body.innerHTML = '';
-        var g2 = el('div', 'xdp-grid');
-        top.forEach(function (it, i) { g2.appendChild(card(it, 'No.' + (i + 1))); });
-        body.appendChild(g2);
+        var top = ranking(60); body.innerHTML = ''; var g2 = el('div', 'xdp-grid');
+        top.forEach(function (it, i) { g2.appendChild(card(it, 'No.' + (i + 1))); }); body.appendChild(g2);
       } else {
-        var list = actressList(180);
-        body.innerHTML = '';
-        var g3 = el('div', 'xdp-actors');
+        var list = actressList(180); body.innerHTML = ''; var g3 = el('div', 'xdp-actors');
         list.forEach(function (a) {
           var d = el('div', 'xdp-actor');
-          d.innerHTML = '<img loading="lazy" src="' + (a.avatar || small(a.cover, 120)) + '" alt="">' +
-            '<div class="nm">' + esc(a.name) + '</div><div class="ct">' + a.count + ' 部</div>';
-          d.addEventListener('click', function () { openActress(a.name); });
-          g3.appendChild(d);
-        });
-        body.appendChild(g3);
+          d.innerHTML = '<img loading=\"lazy\" src=\"' + (a.avatar || small(a.cover, 120)) + '\" alt=\"><div class=\"nm\">' + esc(a.name) + '</div><div class=\"ct\">' + a.count + ' 部</div>';
+          d.addEventListener('click', function () { openActress(a.name); }); g3.appendChild(d);
+        }); body.appendChild(g3);
       }
     });
   }
@@ -215,228 +200,98 @@
   function openPanel() { ensurePanel(); $('#xdp-mask').classList.add('on'); renderPanel(); }
   function closePanel() { var m = $('#xdp-mask'); if (m) m.classList.remove('on'); }
 
-  /* ---------- 女优作品 ---------- */
   function openActress(name) {
     loadData(function () {
-      var items = (DATA.items || []).filter(function (it) {
-        return (it.actors || []).indexOf(name) >= 0;
-      });
+      var items = (DATA.items || []).filter(function (it) { return (it.actors || []).indexOf(name) >= 0; });
       items.sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
-      var body = $('#xdp-body');
-      body.innerHTML = '<div class="xdp-title" style="margin:6px 0 14px">' +
-        esc(name) + ' · ' + items.length + ' 部</div>';
-      var g = el('div', 'xdp-grid');
-      items.slice(0, 200).forEach(function (it) { g.appendChild(card(it)); });
-      body.appendChild(g);
+      var body = $('#xdp-body'); body.innerHTML = '<div class=\"xdp-title\" style=\"margin:6px 0 14px\">' + esc(name) + ' · ' + items.length + ' 部</div>';
+      var g = el('div', 'xdp-grid'); items.slice(0, 200).forEach(function (it) { g.appendChild(card(it)); }); body.appendChild(g);
     });
   }
 
-
-  /* ---------- 大图缩放 ---------- */
   var ZOOM = { scale: 1, x: 0, y: 0, src: '' };
   function ensureZoom() {
     if (document.getElementById('xdp-zoom')) return;
-    var z = el('div', '');
-    z.id = 'xdp-zoom';
-    z.innerHTML = '<img id="xdp-zoom-img" alt="">' +
-      '<div id="xdp-zoom-tip">滚轮缩放 · 拖动移动 · 双击复位 · Esc 关闭</div>';
-    document.body.appendChild(z);
-    var img = document.getElementById('xdp-zoom-img');
-
-    function apply() {
-      img.style.transform = 'translate(' + ZOOM.x + 'px,' + ZOOM.y + 'px) scale(' + ZOOM.scale + ')';
-    }
-    z.addEventListener('click', function (e) {
-      if (e.target === img) return;
-      z.classList.remove('on');
-    });
-    z.addEventListener('wheel', function (e) {
-      e.preventDefault();
-      ZOOM.scale = Math.min(6, Math.max(1, ZOOM.scale * (e.deltaY < 0 ? 1.15 : 0.87)));
-      if (ZOOM.scale === 1) { ZOOM.x = 0; ZOOM.y = 0; }
-      apply();
-    }, { passive: false });
-
+    var z = el('div', ''); z.id = 'xdp-zoom';
+    z.innerHTML = '<img id=\"xdp-zoom-img\" alt=\"><div id=\"xdp-zoom-tip\">滚轮缩放 · 拖动移动 · 双击复位 · Esc 关闭</div>';
+    document.body.appendChild(z); var img = document.getElementById('xdp-zoom-img');
+    function apply() { img.style.transform = 'translate(' + ZOOM.x + 'px,' + ZOOM.y + 'px) scale(' + ZOOM.scale + ')'; }
+    z.addEventListener('click', function (e) { if (e.target !== img) z.classList.remove('on'); });
+    z.addEventListener('wheel', function (e) { e.preventDefault(); ZOOM.scale = Math.min(6, Math.max(1, ZOOM.scale * (e.deltaY < 0 ? 1.15 : 0.87))); if (ZOOM.scale === 1) { ZOOM.x = 0; ZOOM.y = 0; } apply(); }, { passive: false });
     var dragging = false, sx = 0, sy = 0;
-    img.addEventListener('mousedown', function (e) {
-      dragging = true; sx = e.clientX - ZOOM.x; sy = e.clientY - ZOOM.y;
-      img.style.cursor = 'grabbing'; e.preventDefault();
-    });
-    window.addEventListener('mousemove', function (e) {
-      if (!dragging) return;
-      ZOOM.x = e.clientX - sx; ZOOM.y = e.clientY - sy; apply();
-    });
-    window.addEventListener('mouseup', function () {
-      dragging = false; img.style.cursor = 'zoom-out';
-    });
-    img.addEventListener('dblclick', function () {
-      ZOOM.scale = 1; ZOOM.x = 0; ZOOM.y = 0; apply();
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') z.classList.remove('on');
-    });
+    img.addEventListener('mousedown', function (e) { dragging = true; sx = e.clientX - ZOOM.x; sy = e.clientY - ZOOM.y; img.style.cursor = 'grabbing'; e.preventDefault(); });
+    window.addEventListener('mousemove', function (e) { if (!dragging) return; ZOOM.x = e.clientX - sx; ZOOM.y = e.clientY - sy; apply(); });
+    window.addEventListener('mouseup', function () { dragging = false; img.style.cursor = 'zoom-out'; });
+    img.addEventListener('dblclick', function () { ZOOM.scale = 1; ZOOM.x = 0; ZOOM.y = 0; apply(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') z.classList.remove('on'); });
   }
+  function openZoom(src) { ensureZoom(); var z = document.getElementById('xdp-zoom'), img = document.getElementById('xdp-zoom-img'); ZOOM = { scale: 1, x: 0, y: 0, src: src }; img.src = src; img.style.transform = 'none'; z.classList.add('on'); }
 
-  function openZoom(src) {
-    ensureZoom();
-    var z = document.getElementById('xdp-zoom');
-    var img = document.getElementById('xdp-zoom-img');
-    ZOOM = { scale: 1, x: 0, y: 0, src: src };
-    img.src = src;
-    img.style.transform = 'none';
-    z.classList.add('on');
-  }
-
-  function openDetail(it) {
-    location.assign('/?movie='+encodeURIComponent(it.code));
-  }
+  function openDetail(it) { location.assign('/?movie=' + encodeURIComponent(it.code)); }
   function renderMovie() {
-    const code=new URLSearchParams(location.search).get('movie');
-    if(!code || !window.txLibrary || $('#xdp-detail'))return;
-    DATA=window.txLibrary;
-    DATA.__byCode=Object.fromEntries(DATA.items.map(it=>[it.code,it]));
-    const it=DATA.items.find(row=>row.code===code);
-    const d=el('main');d.id='xdp-detail';
-    d.innerHTML='<div class="xdp-dwrap"><div class="xdp-top"><button id="xdp-dclose" type="button">← 返回影片库</button><div class="xdp-title" id="xdp-dtitle"></div></div><div id="xdp-dbody"></div></div>';
-    document.body.append(d);document.documentElement.classList.add('tx-film');
-    $('#xdp-dclose').onclick=()=>{if(document.referrer && new URL(document.referrer).origin===location.origin && !new URL(document.referrer).searchParams.has('movie') && history.length>1) history.back();else location.assign('/')};
-    if(!it){$('#xdp-dbody').textContent='未找到这部影片，请返回影片库。';return}
-    document.title=it.code+' · '+title(it);
-    (function(){
-      // 帧列表：cover + 长截图切块 + samples
+    const code = new URLSearchParams(location.search).get('movie');
+    if (!code || !window.txLibrary || $('#xdp-detail')) return;
+    DATA = window.txLibrary; DATA.__byCode = Object.fromEntries(DATA.items.map(function (it) { return [it.code, it]; }));
+    const it = DATA.items.find(function (row) { return row.code === code; });
+    const d = el('main'); d.id = 'xdp-detail';
+    d.innerHTML = '<div class=\"xdp-dwrap\"><div class=\"xdp-top\"><button id=\"xdp-dclose\" type=\"button\">← 返回影片库</button><div class=\"xdp-title\" id=\"xdp-dtitle\"></div></div><div id=\"xdp-dbody\"></div></div>';
+    document.body.append(d); document.documentElement.classList.add('tx-film');
+    $('#xdp-dclose').onclick = function () { if (document.referrer && new URL(document.referrer).origin === location.origin && !new URL(document.referrer).searchParams.has('movie') && history.length > 1) history.back(); else location.assign('/'); };
+    if (!it) { $('#xdp-dbody').textContent = '未找到这部影片，请返回影片库。'; return; }
+    document.title = it.code + ' · ' + title(it);
+    (function () {
       var frames = [];
-      if (it.cover) frames.push({ src: it.cover.replace(/w=\d+/, 'w=900'), pos: '50% 20%', fit: 'contain' });
-      if (it.shot) {
-        var SHOT_STEPS = 6;
-        for (var si = 0; si < SHOT_STEPS; si++) {
-          frames.push({ src: it.shot, pos: '50% ' + Math.round(si * 100 / (SHOT_STEPS - 1)) + '%', tag: '剧照', fit: 'cover' });
-        }
-      }
+      if (it.cover) frames.push({ src: it.cover.replace(/w=\\d+/, 'w=900'), pos: '50% 20%', fit: 'contain' });
+      if (it.shot) for (var si = 0; si < 6; si++) frames.push({ src: it.shot, pos: '50% ' + Math.round(si * 20) + '%', tag: '剧照', fit: 'cover' });
       (it.samples || []).forEach(function (u) { frames.push({ src: u, pos: '50% 50%', fit: 'contain' }); });
       if (!frames.length) frames.push({ src: '', pos: '50% 50%', fit: 'contain' });
-      var idx = 0;
-
-      var body = $('#xdp-dbody');
-      $('#xdp-dtitle').textContent = it.code || '';
-      body.innerHTML =
-        '<div class="xdp-dhead">' +
-        '<div class="xdp-dleft">' +
-        '<div class="xdp-dstage"><img id="xdp-stage" src="' + (frames[0].src || '') + '" alt="" style="object-position:' + (frames[0].pos||'50% 20%') + '">' +
-        '<button class="xdp-nav l" id="xdp-prev">‹</button>' +
-        '<button class="xdp-nav r" id="xdp-next">›</button></div>' +
-        '<div class="xdp-thumbs" id="xdp-thumbs"></div>' +
-        '</div>' +
-        '<div class="xdp-dinfo">' +
-        '<h2>' + esc(title(it)) + '</h2>' +
-        '<div class="row"><b>番号</b>' + esc(it.code || '') + '</div>' +
-        '<div class="row"><b>发行</b>' + esc(it.date || '-') + '</div>' +
-        '<div class="row"><b>片商</b>' + esc(it.maker || '-') + '</div>' +
-        '<div class="row"><b>评分</b>★ ' + num(it.score) + '（' + (it.votes || 0) + ' 人评价）</div>' +
-        '<div class="row"><b>字幕</b>' + (hasSub(it) ? '有中文字幕' : '暂无') + '</div>' +
-        '<div class="row"><b>状态</b>' + (it.link ? '已有下载链接' : '待补链接') + '</div>' +
-        '<div class="xdp-actors-inline" id="xdp-actors"></div>' +
-        '<div class="xdp-btns">' +
-        (it.link ? '<button class="xdp-btn pri" id="xdp-copy">复制链接</button>' : '') +
-        (it.url ? '<a class="xdp-btn" href="' + esc(it.url) + '" target="_blank" rel="noopener">打开 JavDB</a>' : '') +
-        '<button class="xdp-btn" id="xdp-more">更多同类</button>' +
-        '</div></div></div>' +
-        '<div class="xdp-sect"><h3>相似推荐</h3><div class="xdp-similar" id="xdp-sim"></div></div>';
-
-      // 剧照缩略
+      var idx = 0, body = $('#xdp-dbody'); $('#xdp-dtitle').textContent = it.code || '';
+      body.innerHTML = '<div class=\"xdp-dhead\"><div class=\"xdp-dleft\"><div class=\"xdp-dstage\"><img id=\"xdp-stage\" src=\"' + (frames[0].src || '') + '\" alt=\"><button class=\"xdp-nav l\" id=\"xdp-prev\">‹</button><button class=\"xdp-nav r\" id=\"xdp-next\">›</button></div><div class=\"xdp-thumbs\" id=\"xdp-thumbs\"></div></div><div class=\"xdp-dinfo\"><h2>' + esc(title(it)) + '</h2><div class=\"row\"><b>番号</b>' + esc(it.code || '') + '</div><div class=\"row\"><b>发行</b>' + esc(it.date || '-') + '</div><div class=\"row\"><b>片商</b>' + esc(it.maker || '-') + '</div><div class=\"row\"><b>评分</b>★ ' + num(it.score) + '（' + (it.votes || 0) + ' 人评价）</div><div class=\"row\"><b>字幕</b>' + (hasSub(it) ? '有中文字幕' : '暂无') + '</div><div class=\"row\"><b>状态</b>' + (it.link ? '已有下载链接' : '待补链接') + '</div><div class=\"xdp-actors-inline\" id=\"xdp-actors\"></div><div class=\"xdp-btns\">' + (it.link ? '<button class=\"xdp-btn pri\" id=\"xdp-copy\">复制链接</button>' : '') + (it.url ? '<a class=\"xdp-btn\" href=\"' + esc(it.url) + '\" target=\"_blank\" rel=\"noopener\">打开 JavDB</a>' : '') + '<button class=\"xdp-btn\" id=\"xdp-more\">更多同类</button></div></div></div><div class=\"xdp-sect\"><h3>相似推荐</h3><div class=\"xdp-similar\" id=\"xdp-sim\"></div></div>';
       var thumbs = $('#xdp-thumbs');
-      frames.forEach(function (f, i) {
-        var t = el('img');
-        t.src = f.src; t.loading = 'lazy';
-        t.style.objectPosition = f.pos || '50% 20%';
-        t.style.objectFit = f.fit || 'cover';
-        if (i === 0) t.className = 'on';
-        t.addEventListener('click', function () { setIdx(i); });
-        thumbs.appendChild(t);
-      });
-      function setIdx(i) {
-        idx = (i + frames.length) % frames.length;
-        var st = $('#xdp-stage');
-        st.src = frames[idx].src;
-        st.style.objectFit = frames[idx].fit || 'contain';
-        st.style.objectPosition = frames[idx].pos || '50% 20%';
-        Array.prototype.forEach.call(thumbs.children, function (c, k) {
-          c.className = (k === idx) ? 'on' : '';
-        });
-      }
-      $('#xdp-stage').style.cursor = 'zoom-in';
-      $('#xdp-stage').onclick = function () { openZoom(frames[idx].src); };
-      $('#xdp-prev').onclick = function () { setIdx(idx - 1); };
-      $('#xdp-next').onclick = function () { setIdx(idx + 1); };
-      document.addEventListener('keydown', function (e) {
-        if (document.querySelector('dialog[open],#xdp-mask.on')) return;
-        if (e.key === 'ArrowLeft') setIdx(idx - 1);
-        if (e.key === 'ArrowRight') setIdx(idx + 1);
-        
-      });
-
-      // 演员
-      var ai = $('#xdp-actors');
-      (it.actors || []).forEach(function (a) {
-        var b = el('button', 'xdp-a', esc(a));
-        b.onclick = function () { openActress(a); };
-        ai.appendChild(b);
-      });
-
-      if ($('#xdp-copy')) {
-        $('#xdp-copy').onclick = function () {
-          try { navigator.clipboard.writeText(it.link); this.textContent = '已复制'; } catch (e) { }
-        };
-      }
-      if ($('#xdp-more')) {
-        $('#xdp-more').onclick = function () {
-          
-          openPanel(); state.tab = 'rank'; renderPanel();
-        };
-      }
-
-      // 相似
-      var sim = similar(it, 8);
-      var sg = $('#xdp-sim');
-      if (!sim.length) sg.innerHTML = '<div class="xdp-empty">暂无相似作品</div>';
-      sim.forEach(function (o) { sg.appendChild(card(o)); });
-
-      window.scrollTo(0,0);
+      frames.forEach(function (f, i) { var t = el('img'); t.src = f.src; t.loading = 'lazy'; t.style.objectPosition = f.pos || '50% 20%'; t.style.objectFit = f.fit || 'cover'; if (i === 0) t.className = 'on'; t.addEventListener('click', function () { setIdx(i); }); thumbs.appendChild(t); });
+      function setIdx(i) { idx = (i + frames.length) % frames.length; var st = $('#xdp-stage'); st.src = frames[idx].src; st.style.objectFit = frames[idx].fit || 'contain'; st.style.objectPosition = frames[idx].pos || '50% 20%'; Array.prototype.forEach.call(thumbs.children, function (c, k) { c.className = k === idx ? 'on' : ''; }); }
+      $('#xdp-stage').style.cursor = 'zoom-in'; $('#xdp-stage').onclick = function () { openZoom(frames[idx].src); }; $('#xdp-prev').onclick = function () { setIdx(idx - 1); }; $('#xdp-next').onclick = function () { setIdx(idx + 1); };
+      document.addEventListener('keydown', function (e) { if (document.querySelector('dialog[open],#xdp-mask.on')) return; if (e.key === 'ArrowLeft') setIdx(idx - 1); if (e.key === 'ArrowRight') setIdx(idx + 1); });
+      var ai = $('#xdp-actors'); (it.actors || []).forEach(function (a) { var b = el('button', 'xdp-a', esc(a)); b.onclick = function () { openActress(a); }; ai.appendChild(b); });
+      if ($('#xdp-copy')) $('#xdp-copy').onclick = function () { try { navigator.clipboard.writeText(it.link); this.textContent = '已复制'; } catch (e) { } };
+      if ($('#xdp-more')) $('#xdp-more').onclick = function () { openPanel(); state.tab = 'rank'; renderPanel(); };
+      var sim = similar(it, 8), sg = $('#xdp-sim'); if (!sim.length) sg.innerHTML = '<div class=\"xdp-empty\">暂无相似作品</div>'; sim.forEach(function (o) { sg.appendChild(card(o)); });
+      window.scrollTo(0, 0);
     })();
   }
 
-  /* ---------- 头部按钮 ---------- */
   function addButton() {
     if ($('#xdp-open')) return;
-    var rand = document.querySelector('.header button.random');
-    if (!rand) return;
-    var b = document.createElement('button');
-    b.id = 'xdp-open'; b.type = 'button';
-    b.className = rand.className;
-    for (var i = 0; i < rand.attributes.length; i++) {
-      var at = rand.attributes[i];
-      if (at.name.indexOf('data-v-') === 0) b.setAttribute(at.name, at.value);
-    }
-    b.style.setProperty('margin-left', '0', 'important');
-    b.title = '每日推荐 / 热门榜 / 女优墙';
-    b.innerHTML = '<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z"></path></svg>' +
-      '<span>发现</span>';
-    b.addEventListener('click', openPanel);
-    var anchor = document.querySelector('.header button.want') || rand.nextSibling;
-    anchor.parentElement.insertBefore(b, anchor);
+    var rand = document.querySelector('.header button.random'); if (!rand) return;
+    var b = document.createElement('button'); b.id = 'xdp-open'; b.type = 'button'; b.className = rand.className;
+    for (var i = 0; i < rand.attributes.length; i++) { var at = rand.attributes[i]; if (at.name.indexOf('data-v-') === 0) b.setAttribute(at.name, at.value); }
+    b.style.setProperty('margin-left', '0', 'important'); b.title = '每日推荐 / 热门榜 / 女优墙';
+    b.innerHTML = '<svg class=\"icon\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z\"></path></svg><span>发现</span>';
+    b.addEventListener('click', openPanel); var anchor = document.querySelector('.header button.want') || rand.nextSibling; anchor.parentElement.insertBefore(b, anchor);
   }
 
+  function installMenuCollapse() {
+    var header = document.querySelector('.header'), home = document.querySelector('.header .home');
+    if (!header || !home || header.__ltxMenuCollapseReady) return;
+    header.__ltxMenuCollapseReady = true;
+    var collapsed = false, lastY = window.scrollY || 0, ticking = false;
+    function setCollapsed(value) { collapsed = !!value; header.classList.toggle('ltx-menu-collapsed', collapsed); home.setAttribute('aria-expanded', String(!collapsed)); }
+    function onScroll() {
+      if (ticking) return; ticking = true;
+      window.requestAnimationFrame(function () { var y = window.scrollY || document.documentElement.scrollTop || 0; if (y > 72 && y > lastY + 3) setCollapsed(true); lastY = y; ticking = false; });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    home.addEventListener('click', function (event) { if (!collapsed) return; event.preventDefault(); setCollapsed(false); lastY = window.scrollY || 0; });
+  }
 
   function boot() {
-    if(new URLSearchParams(location.search).get('movie')){
-      if(window.txLibrary)renderMovie();else window.addEventListener('tx-library-ready',renderMovie,{once:true});
+    if (new URLSearchParams(location.search).get('movie')) {
+      if (window.txLibrary) renderMovie(); else window.addEventListener('tx-library-ready', renderMovie, { once: true });
       return;
     }
-    addButton();
-    new MutationObserver(function () { addButton(); })
-      .observe(document.body, { childList: true, subtree: true });
+    addButton(); installMenuCollapse();
+    new MutationObserver(function () { addButton(); installMenuCollapse(); }).observe(document.body, { childList: true, subtree: true });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
