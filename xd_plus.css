@@ -61,7 +61,7 @@
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::after { background:#fff!important;color:#182338!important;-webkit-text-fill-color:#182338!important;text-shadow:none!important;box-shadow:0 0 0 1px #dce3ed,0 4px 14px #17376022!important }
 :root[data-theme="light"] #app :is(.card time,.card [data-tip],.sort .opt)[data-tip]::before { background:transparent!important;border-color:transparent!important;border-block-start-color:#fff!important;border-block-end-color:#fff!important;box-shadow:none!important }
 
-/* 统一头部模式：所有分辨率均为单行，搜索固定最左，按钮横向排列。 */
+/* 统一头部模式：Logo → 搜索 → 功能按钮，所有分辨率均保持单行。 */
 :root { --header-h:64px }
 .header {
  display:flex!important; flex-wrap:nowrap!important; align-items:center!important;
@@ -70,9 +70,14 @@
  overscroll-behavior-x:contain; scrollbar-width:none; -webkit-overflow-scrolling:touch;
 }
 .header::-webkit-scrollbar { display:none }
-.header .brand { display:none!important }
+.header .brand {
+ display:flex!important; order:-1100!important; position:sticky!important; left:0; z-index:30;
+ flex:0 0 auto!important; width:auto!important; min-width:max-content!important;
+ align-self:stretch!important; margin:0 4px 0 0!important; padding:0 8px!important;
+ border-right:0!important; background:var(--panel);
+}
 .header .search-wrap {
- order:-1000!important; position:sticky!important; left:0; z-index:25;
+ order:-1000!important; position:sticky!important; left:clamp(158px,15vw,260px); z-index:25;
  flex:0 0 clamp(280px,34vw,620px)!important; width:clamp(280px,34vw,620px)!important;
  min-width:280px!important; max-width:620px!important; margin:0 8px 0 0!important;
  background:var(--panel); border-radius:999px;
@@ -86,7 +91,9 @@
 @media (max-width:760px) {
  :root { --header-h:60px }
  .header { gap:6px!important; padding:7px 8px!important }
- .header .search-wrap { flex-basis:260px!important; width:260px!important; min-width:260px!important; margin-right:4px!important }
+ .header .brand { padding:0 5px!important }
+ .header .brand .name { display:none!important }
+ .header .search-wrap { left:112px; flex-basis:240px!important; width:240px!important; min-width:240px!important; margin-right:4px!important }
  .header .search { height:42px!important }
- .header :is(button,a) span:not(.mark) { display:none!important }
+ .header :is(button,a):not(.home) span:not(.mark) { display:none!important }
 }
