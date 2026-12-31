@@ -59,6 +59,7 @@ async function listItems(KV, prefix) {
 }
 
 const PUBLISHED_INDEX = 'index:published-links:v1';
+const PUBLISHED_INDEX_MAX_AGE = 5 * 60 * 1000;
 
 function publicLink(item) {
   return item && item.status === 'approved' ? {
@@ -69,7 +70,9 @@ function publicLink(item) {
 
 async function publishedLinks(KV) {
   const cached = await KV.get(PUBLISHED_INDEX, 'json');
-  if (cached && cached.version === 1 && Array.isArray(cached.items)) return cached.items;
+  if (cached && cached.version === 1 && Array.isArray(cached.items)
+      && Number.isFinite(cached.built_at)
+      && Date.now() - cached.built_at < PUBLISHED_INDEX_MAX_AGE) return cached.items;
   const items = [];
   for (const key of await listKeys(KV, 'published:')) {
     const parts = key.slice(10).split(':');
@@ -78,16 +81,15 @@ async function publishedLinks(KV) {
     if (row) items.push(row);
   }
   items.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
-  await KV.put(PUBLISHED_INDEX, JSON.stringify({ version: 1, items }));
+  await KV.put(PUBLISHED_INDEX, JSON.stringify({ version: 1, built_at: Date.now(), items }));
   return items;
 }
 
-async function publishLink(KV, item) {
+async function markPublished(KV, item) {
   const row = publicLink(item);
-  if (!row) return;
-  const items = (await publishedLinks(KV)).filter((x) => x.id !== row.id);
-  items.push(row);
-  await KV.put(PUBLISHED_INDEX, JSON.stringify({ version: 1, items }));
+  if (!row) return null;
+  await KV.put('published:' + row.code + ':' + row.id, '1');
+  return row;
 }
 
 export async function onRequest(context) {
@@ -241,13 +243,22 @@ export async function onRequest(context) {
         const code=String(row?.code||row?.value||(match?match[1]+'-'+match[2]:'')).trim().toUpperCase();
         if(!identity||! /^[A-Z0-9]{2,10}(?:-[A-Z0-9]{1,10}){1,3}$/.test(code)){unrecognized.push(link.slice(0,4096));continue;}
         const id=identity;
-        if(seen.has(id)||await KV.get('submission:'+id)){known++;continue;}
+        if(seen.has(id)){known++;continue;}
         seen.add(id);
+        const existing=await KV.get('submission:'+id,'json');
+        if(existing){
+          known++;
+          const published=await markPublished(KV,existing);
+          if(published)added.push(published);
+          continue;
+        }
         const item={id,code,link,title:str(row?.title||name,300),note:str(row?.note,500),client,status:'approved',created_at:new Date().toISOString()};
-        await KV.put('published:'+code+':'+id,'1');
         await KV.put('submission:'+id,JSON.stringify(item));
-        await publishLink(KV,item);ids.push(id);added.push(publicLink(item));
+        const published=await markPublished(KV,item);
+        if(published)added.push(published);
+        ids.push(id);
       }
+      if(added.length)await KV.delete(PUBLISHED_INDEX);
       return json({ok:true,data:{ids,items:added,queued:0,approved:ids.length,known,unrecognized}});
     }
     if(path==='/api/submissions/review'&&method==='POST'){
@@ -257,13 +268,13 @@ export async function onRequest(context) {
       for(const {key,action} of actions){
         const k='submission:'+key,item=await KV.get(k,'json');
         if(!item||item.status!=='pending')continue;
-        if(action==='approve'){
-          if(!/^(?:ed2k:\/\/\|file\||magnet:\?)/i.test(item.link)||! /^[A-Z0-9-]{3,42}$/.test(item.code))return err('invalid link');
-          await KV.put('published:'+item.code+':'+key,'1');
-        }
+        if(action==='approve'&&(!/^(?:ed2k:\/\/\|file\||magnet:\?)/i.test(item.link)||! /^[A-Z0-9-]{3,42}$/.test(item.code)))return err('invalid link');
         item.status=action==='approve'?'approved':'rejected';await KV.put(k,JSON.stringify(item));
-        if(item.status==='approved')await publishLink(KV,item);reviewed.push(key);
+        if(item.status==='approved')await markPublished(KV,item);
+        else await KV.delete('published:'+item.code+':'+key);
+        reviewed.push(key);
       }
+      if(reviewed.length)await KV.delete(PUBLISHED_INDEX);
       return json({ok:true,data:{reviewed}});
     }
 
