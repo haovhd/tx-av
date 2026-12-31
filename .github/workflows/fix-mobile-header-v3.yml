@@ -1,0 +1,76 @@
+name: Fix mobile header alignment and added-time sort
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/fix-mobile-header-v3.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fix-mobile-header-v3
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Add mobile header correction
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('index.html')
+          source = path.read_text(encoding='utf-8')
+          marker = 'tx-mobile-header-v3'
+          assert source.startswith('<!doctype html>')
+          assert source.rstrip().endswith('</html>')
+          assert marker not in source
+          css = r'''<style id="tx-mobile-header-v3">
+          @media (max-width:760px){
+            html body #app .header{
+              position:sticky!important;display:block!important;width:100%!important;height:104px!important;
+              min-height:104px!important;max-height:104px!important;padding:0!important;overflow:visible!important
+            }
+            html body #app .header>.menu-btn{position:absolute!important;left:10px!important;top:6px!important;width:44px!important;height:44px!important}
+            html body #app .header>.brand{position:absolute!important;left:60px!important;top:10px!important;width:auto!important;height:36px!important;margin:0!important}
+            html body #app .header>.prefs{display:none!important}
+            html body #app .header>#tx-theme{position:absolute!important;left:auto!important;right:52px!important;top:10px!important;width:36px!important;height:36px!important;margin:0!important}
+            html body #app .header>a.jasna-account-link{position:absolute!important;left:auto!important;right:10px!important;top:10px!important;width:36px!important;height:36px!important;margin:0!important}
+            html body #app .header>.search-wrap{position:absolute!important;left:10px!important;right:148px!important;top:58px!important;width:auto!important;height:40px!important;max-width:none!important;margin:0!important}
+            html body #app .header>.sort{position:absolute!important;left:auto!important;right:10px!important;top:58px!important;display:grid!important;grid-template-columns:repeat(3,40px)!important;gap:2px!important;width:124px!important;height:40px!important;padding:3px!important;overflow:hidden!important}
+            html body #app .header>.sort .opt{display:grid!important;width:38px!important;min-width:38px!important;height:34px!important;padding:0!important;place-items:center!important}
+            html body #app .header>.sort .opt:nth-child(n+4){display:none!important}
+            html body #app .header>.sort .opt-label{display:none!important}
+          }
+          @media (max-width:340px){
+            html body #app .header>.search-wrap{right:136px!important}
+            html body #app .header>.sort{width:112px!important;grid-template-columns:repeat(3,36px)!important}
+            html body #app .header>.sort .opt{width:34px!important;min-width:34px!important}
+          }
+          </style>'''
+          output = source.replace('</head>', css + '\n</head>', 1)
+          assert output.count(marker) == 1
+          assert 'right:10px!important;top:10px' in output
+          assert 'grid-template-columns:repeat(3,40px)' in output
+          assert '.sort .opt:nth-child(n+4)' in output
+          path.write_text(output, encoding='utf-8')
+          PY
+      - name: Commit correction
+        run: |
+          set -eu
+          grep -q 'tx-mobile-header-v3' index.html
+          grep -q 'grid-template-columns:repeat(3,40px)' index.html
+          test "$(wc -c < index.html)" -gt 400000
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git rm .github/workflows/fix-mobile-header-v3.yml
+          git commit -m "修正手机菜单右对齐并显示入库时间排序"
+          git pull --rebase origin main
+          git push origin HEAD:main
