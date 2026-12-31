@@ -1,0 +1,76 @@
+name: Pin mobile menu right
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pin-mobile-menu.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Append final mobile override
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('index.html')
+          source = path.read_text(encoding='utf-8')
+          assert 'tx-mobile-header-pin' not in source
+          patch = r'''<style id="tx-mobile-header-v4">
+          @media (max-width:760px){
+           html body #app .header>#tx-theme{position:absolute!important;inset:10px 52px auto auto!important;transform:none!important;margin:0!important}
+           html body #app .header>a.jasna-account-link{position:absolute!important;inset:10px 10px auto auto!important;transform:none!important;margin:0!important}
+           html body #app .header>.sort{box-sizing:border-box!important;position:absolute!important;inset:58px 10px auto auto!important;width:124px!important;padding:3px 2px!important}
+           html body #app .header>.sort .opt{box-sizing:border-box!important}
+          }
+          @media (max-width:340px){html body #app .header>.sort{width:112px!important}}
+          </style>
+          <script id="tx-mobile-header-pin">
+          (function(){
+           function pin(){
+            if(!matchMedia('(max-width:760px)').matches)return;
+            var h=document.querySelector('#app .header');if(!h)return;
+            var theme=h.querySelector(':scope > #tx-theme');
+            var account=h.querySelector(':scope > .jasna-account-link');
+            [[theme,'52px'],[account,'10px']].forEach(function(x){
+             var e=x[0];if(!e)return;
+             e.style.setProperty('position','absolute','important');
+             e.style.setProperty('left','auto','important');
+             e.style.setProperty('right',x[1],'important');
+             e.style.setProperty('top','10px','important');
+             e.style.setProperty('margin','0','important');
+             e.style.setProperty('transform','none','important');
+            });
+           }
+           if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pin);else pin();
+           addEventListener('resize',pin,{passive:true});
+           new MutationObserver(pin).observe(document.documentElement,{childList:true,subtree:true});
+          })();
+          </script>'''
+          output = source.replace('</body>', patch + '\n</body>', 1)
+          assert output.count('tx-mobile-header-pin') == 1
+          assert output.count('tx-mobile-header-v4') == 1
+          assert 'right:10px' in output and "[account,'10px']" in output
+          path.write_text(output, encoding='utf-8')
+          PY
+      - name: Commit final mobile fix
+        run: |
+          set -eu
+          grep -q 'tx-mobile-header-pin' index.html
+          grep -q 'tx-mobile-header-v4' index.html
+          test "$(wc -c < index.html)" -gt 400000
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git rm .github/workflows/pin-mobile-menu.yml
+          git commit -m "固定手机菜单靠右并保留入库时间排序"
+          git pull --rebase origin main
+          git push origin HEAD:main
